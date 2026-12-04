@@ -5,15 +5,15 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import pandas as pd
-
-from cargo_forecast.data import THESIS_CUTOFF, descriptive_stats, load_bps_data
+from cargo_forecast.data import descriptive_stats, load_bps_data
+from cargo_forecast.posthoc import JULY, build_ex_post
 
 
 REPORT_PATH = Path("artifacts/report.json")
-JULY = pd.Timestamp("2026-07-01")
 OUTPUT_PATH = Path("HASIL_EKSPERIMEN.md")
 LABELS = {"bongkar": "Bongkar", "muat": "Muat"}
+EX_POST_METHODS = {"neuralprophet": "NeuralProphet", "last_month": "Bulan sebelumnya (Juni 2026)",
+                   "same_month_last_year": "Bulan sama tahun lalu (Juli 2025)"}
 
 
 def decimal(value: float, digits: int = 2) -> str:
@@ -87,8 +87,6 @@ def build_document() -> str:
             f"| {left['ds']} | {decimal(left['aktual'], 0)} | {decimal(left['prediksi'])} | "
             f"{decimal(right['aktual'], 0)} | {decimal(right['prediksi'])} |"
         )
-    latest = load_bps_data(through=JULY).set_index("ds")
-    indexed = data.set_index("ds")
     lines.extend([
         "",
         "## Pengecekan ex-post Juli 2026",
@@ -98,18 +96,11 @@ def build_document() -> str:
         "| Deret | Aktual Juli 2026 (ton) | Metode | Prediksi (ton) | Galat (ton) | Galat absolut (%) |",
         "| --- | ---: | --- | ---: | ---: | ---: |",
     ])
-    for target in ("bongkar", "muat"):
-        observed = float(latest.loc[JULY, target])
-        forecasts = (
-            ("NeuralProphet", report["series"][target]["next_month"]["prediksi"]),
-            ("Bulan sebelumnya (Juni 2026)", float(indexed.loc[THESIS_CUTOFF, target])),
-            ("Bulan sama tahun lalu (Juli 2025)", float(indexed.loc[JULY - pd.DateOffset(months=12), target])),
+    for row in build_ex_post(report, load_bps_data(through=JULY)):
+        lines.append(
+            f"| {LABELS[row['deret']]} | {decimal(row['aktual'], 0)} | {EX_POST_METHODS[row['metode']]} | {decimal(row['prediksi'])} | "
+            f"{decimal(row['galat'])} | {decimal(row['galat_absolut_persen'])} |"
         )
-        for method, forecast in forecasts:
-            lines.append(
-                f"| {LABELS[target]} | {decimal(observed, 0)} | {method} | {decimal(forecast)} | "
-                f"{decimal(forecast - observed)} | {decimal(abs(forecast - observed) / observed * 100)} |"
-            )
     lines.extend([
         "",
         "Galat didefinisikan sebagai prediksi dikurangi aktual. Bulan setelah Juli 2026 tidak dimasukkan karena belum ada di snapshot yang sidik jarinya dicatat.",

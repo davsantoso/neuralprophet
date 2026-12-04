@@ -25,7 +25,7 @@ AIRPORTS = [
     "Hasanudin-Makassar",
     "Ngurah Rai-Bali",
 ]
-EXTRA_ARTIFACTS = ("enrichment.json", "walk_forward.json", "significance.json", "training_diagnostics.json")
+EXTRA_ARTIFACTS = ("enrichment.json", "walk_forward.json", "significance.json", "training_diagnostics.json", "posthoc.json")
 
 
 def bps_fixture():
@@ -182,7 +182,8 @@ class BlackBoxTests(unittest.TestCase):
             app = self.open_app(response=bps_fixture())
         self.assertEqual(metric(app, "Observasi per deret").value, "114")
         for message in ("MASE dan interpretasi komponen belum tersedia", "Uji signifikansi Diebold-Mariano belum tersedia",
-                        "Kurva loss dan sensitivitas epoch belum tersedia"):
+                        "Kurva loss dan sensitivitas epoch belum tersedia",
+                        "Rata-rata prediksi lima seed dan koreksi Holm belum tersedia"):
             self.assertTrue(any(message in item.value for item in app.info), message)
 
     def test_bb19_mismatched_analysis_is_rejected_and_official_results_remain(self):
@@ -252,6 +253,54 @@ class BlackBoxTests(unittest.TestCase):
         app = self.open_app(response=response)
         self.assertTrue(any("2026-08 baru terbit untuk sebagian bandara" in item.value for item in app.info))
         self.assertTrue(any("Data langsung BPS tersedia sampai 2026-07" in item.value for item in app.success))
+
+    def test_bb25_ex_post_july_is_shown_on_summary(self):
+        with patch("cargo_forecast.modeling._fit", side_effect=AssertionError("UI must not fit")):
+            app = self.open_app(response=bps_fixture())
+        self.assertTrue(any("Pengecekan ex-post Juli 2026" in item.value for item in app.subheader))
+        table = next(frame for frame in (item.value for item in app.dataframe) if "Aktual Juli 2026 (ton)" in frame.columns)
+        self.assertEqual(len(table), 6)
+        neural = table.set_index(["Deret", "Metode"]).loc[[("Bongkar", "NeuralProphet"), ("Muat", "NeuralProphet")]]
+        self.assertEqual(list(neural["Aktual Juli 2026 (ton)"]), [10633.0, 15496.0])
+        self.assertEqual([round(value, 2) for value in neural["Galat absolut (%)"]], [8.13, 9.12])
+
+    def test_bb26_significance_table_shows_holm_adjusted_p(self):
+        app = self.open_app(response=bps_fixture())
+        select(app, "Deret diagnostik").set_value("muat").run(timeout=30)
+        self.assertFalse(app.exception)
+        table = next(frame for frame in (item.value for item in app.dataframe) if "DM*" in frame.columns)
+        self.assertIn("p Holm (16 uji)", table.columns)
+        row = table[(table["n"] == 18) & (table["Pembanding"] == "Bulan sama tahun lalu") & table["Loss"].str.startswith("Absolut")].iloc[0]
+        self.assertLess(row["p-value"], 0.05)
+        self.assertAlmostEqual(row["p Holm (16 uji)"], 0.126, places=3)
+        self.assertFalse(row["Signifikan setelah Holm"])
+
+    def test_bb27_seed_ensemble_switches_series_and_rejects_mismatch(self):
+        app = self.open_app(response=bps_fixture())
+        def ensemble_mae(current):
+            frame = next(frame for frame in (item.value for item in current.dataframe)
+                         if "Metode" in frame.columns and "Rata-rata lima seed" in set(frame["Metode"]))
+            return round(frame.set_index("Metode").loc["Rata-rata lima seed", "MAE"], 2)
+        self.assertEqual(ensemble_mae(app), 1085.42)
+        select(app, "Deret diagnostik").set_value("muat").run(timeout=30)
+        self.assertFalse(app.exception)
+        self.assertEqual(ensemble_mae(app), 1188.98)
+
+        original = Path.read_text
+        def read_text(path, *args, **kwargs):
+            value = original(path, *args, **kwargs)
+            if path.name == "posthoc.json":
+                item = json.loads(value)
+                item["source"]["diagnostics_sha256"] = "mismatched"
+                return json.dumps(item)
+            return value
+        st.cache_data.clear()
+        with patch("pathlib.Path.read_text", read_text):
+            app = self.open_app(response=bps_fixture())
+        self.assertEqual(metric(app, "Observasi per deret").value, "114")
+        self.assertTrue(any("Analisis post hoc tidak cocok" in item.value for item in app.error))
+        table = next(frame for frame in (item.value for item in app.dataframe) if "DM*" in frame.columns)
+        self.assertNotIn("p Holm (16 uji)", table.columns)
 
 
 if __name__ == "__main__":

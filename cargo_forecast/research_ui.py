@@ -33,23 +33,31 @@ def figures_bundle(target):
     return buffer.getvalue()
 
 
-def render_significance(target, significance, source):
+def render_significance(target, significance, source, holm=None):
     if significance is None:
         st.info("Uji signifikansi Diebold-Mariano belum tersedia untuk versi hasil ini.")
         return
     if significance.get("source") != source:
         st.error("Uji signifikansi tidak cocok dengan snapshot dan laporan penelitian.")
         return
+    adjusted = {(row["protokol"], row["pembanding"], row["loss"]): row for row in holm or () if row["deret"] == target}
     with st.expander("Uji signifikansi Diebold-Mariano · analisis tambahan", expanded=False):
         st.write("Uji ini memeriksa apakah selisih galat NeuralProphet dan aturan pembanding cukup besar untuk dibedakan dari variasi acak. Statistik DM dikoreksi menurut Harvey-Leybourne-Newbold, lalu dibandingkan dengan distribusi t berderajat bebas n − 1, dua sisi, α = 0,05.")
-        rows = [{"Protokol": label, "Pembanding": METHODS[baseline], "Loss": LOSS_LABELS[loss], "n": item["n"],
-                 "Rata-rata selisih loss": item["mean_loss_difference"], "DM*": item["dm_hln"],
-                 "p-value": item["p_value"], "Kesimpulan": verdict(item)}
-                for protocol, label in PROTOCOLS.items()
-                for baseline, losses in significance["series"][target][protocol]["comparisons"].items()
-                for loss, item in losses.items()]
+        rows = []
+        for protocol, label in PROTOCOLS.items():
+            for baseline, losses in significance["series"][target][protocol]["comparisons"].items():
+                for loss, item in losses.items():
+                    row = {"Protokol": label, "Pembanding": METHODS[baseline], "Loss": LOSS_LABELS[loss], "n": item["n"],
+                           "Rata-rata selisih loss": item["mean_loss_difference"], "DM*": item["dm_hln"],
+                           "p-value": item["p_value"], "Kesimpulan": verdict(item)}
+                    if adjusted:
+                        holm_row = adjusted[(protocol, baseline, loss)]
+                        row |= {"p Holm (16 uji)": holm_row["p_holm"], "Signifikan setelah Holm": holm_row["signifikan_setelah_holm"]}
+                    rows.append(row)
         st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
         st.caption("Selisih loss = loss NeuralProphet dikurangi loss pembanding; nilai negatif berarti galat NeuralProphet lebih kecil. p ≥ 0,05 berarti tidak ada bukti perbedaan, bukan bukti bahwa kedua metode sama. Uji 18 dan 42 bulan sebagian beririsan dan jumlah perbandingannya banyak, sehingga hasil dibaca sebagai pola keseluruhan.")
+        if adjusted:
+            st.caption("p Holm dihitung setelah evaluasi atas 16 uji (2 deret × 2 pembanding × 2 loss × 2 periode) untuk mengendalikan peluang kesimpulan signifikan yang keliru. Pengelompokan per periode (8 uji) tersedia di ANALISIS_POST_HOC.md.")
         st.markdown("[Diebold dan Mariano (1995)](https://doi.org/10.1080/07350015.1995.10524599) · [Harvey, Leybourne, dan Newbold (1997)](https://doi.org/10.1016/S0169-2070(96)00719-4)")
         st.download_button("Unduh uji signifikansi (JSON)", json.dumps(significance, ensure_ascii=False, indent=2),
                            file_name="uji_signifikansi.json", mime="application/json")
@@ -77,7 +85,7 @@ def render_training_diagnostics(target, training, source):
         st.caption("Sensitivitas epoch dihitung setelah eksperimen resmi, memakai latih 84 bulan dan validasi 2024 saja. Tabel ini tidak dipakai mengganti 100 epoch resmi; memilih epoch terbaik lalu melaporkannya pada data uji berarti memilih ulang konfigurasi.")
 
 
-def render_research_extensions(target, report, diagnostics, enrichment, walk_forward, source, *, significance, training):
+def render_research_extensions(target, report, diagnostics, enrichment, walk_forward, source, *, significance, training, holm=None):
     if enrichment is None:
         st.info("MASE dan interpretasi komponen belum tersedia untuk versi hasil ini.")
     elif enrichment.get("source") != source:
@@ -154,5 +162,5 @@ def render_research_extensions(target, report, diagnostics, enrichment, walk_for
             st.dataframe(monthly[["ds", "origin", "inner_train_end", "inner_validation_start", "selected_n_lags", "actual", "neuralprophet", "last_month"]], hide_index=True, width="stretch")
             st.download_button("Unduh walk-forward lengkap (JSON)", json.dumps(walk_forward, ensure_ascii=False, indent=2),
                                file_name="walk_forward_42_bulan.json", mime="application/json")
-    render_significance(target, significance, source)
+    render_significance(target, significance, source, holm)
     render_training_diagnostics(target, training, source)

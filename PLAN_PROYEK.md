@@ -8,7 +8,7 @@ Dokumen ini menjadi acuan penelitian, implementasi model, pengembangan aplikasi 
 
 | Aspek | Keputusan |
 | --- | --- |
-| Fokus | Implementasi dan evaluasi NeuralProphet; tidak ada perbandingan dengan SARIMA atau model lain sebagai tujuan penelitian. |
+| Fokus | Implementasi dan evaluasi NeuralProphet dengan pemilihan jumlah lag autoregresi, tanpa perbandingan dengan algoritma lain. Dua aturan prediksi sederhana (nilai bulan sebelumnya dan bulan yang sama tahun sebelumnya) hanya dipakai sebagai tolok ukur. |
 | Data utama | Data bulanan publik BPS, Januari 2017–Juni 2026, tepat 114 observasi per deret. |
 | Kategori pada tabel BPS | **Soekarno Hatta-Jakarta**, dipakai sebagai label data di batasan dan metodologi; penelitian tidak dinyatakan sebagai studi kasus atau penilaian institusi. |
 | Target | Volume **bongkar** dan volume **muat** kargo udara domestik, masing-masing dalam ton/bulan. |
@@ -17,7 +17,8 @@ Dokumen ini menjadi acuan penelitian, implementasi model, pengembangan aplikasi 
 | Komponen | Tren, musiman tahunan, dan autoregresi. |
 | Pemilihan konfigurasi | Lookback (`n_lags`) dipilih dari hasil validasi kronologis, secara terpisah untuk bongkar dan muat. |
 | Evaluasi akhir | MAE, RMSE, dan MAPE pada data uji yang tidak dipakai memilih konfigurasi. |
-| Produk | Aplikasi web interaktif; proses pengembangan perangkat lunak didokumentasikan dengan Waterfall. |
+| Evaluasi tambahan | Pembanding sederhana, uji Diebold-Mariano (koreksi Harvey-Leybourne-Newbold) dengan koreksi Holm, lima seed, MASE, walk-forward 42 bulan, kurva loss, dan ex-post Juli 2026. Tidak satu pun dipakai memilih ulang konfigurasi. |
+| Produk | Aplikasi web Streamlit lima tab sebagai media penyajian hasil, bukan sistem resmi bandara; dikembangkan dengan metode Waterfall. |
 
 **Batas data penting:** berkas 2026 yang tersedia sudah berisi Juli. Juli 2026 dikeluarkan dari dataset penelitian agar tetap 114 bulan. Juli hanya dapat digunakan sebagai data tambahan pada fitur eksperimen, terpisah dari hasil resmi skripsi.
 
@@ -40,20 +41,16 @@ Data 114 bulan telah menghasilkan angka berikut (`python audit_data.py`):
 
 Angka ini bisa diletakkan di akhir paragraf pertama latar belakang untuk menjelaskan perbedaan skala dan besarnya fluktuasi relatif. Gunakan rumusan deskriptif seperti **“kedua deret menunjukkan rentang nilai dan perubahan bulanan yang berbeda”**. Hindari klaim bahwa pola musiman atau mekanisme penyebabnya pasti berbeda sebelum hasil analisis mendukungnya.
 
-### Kebaruan dan sitasi
+### Penelitian terdahulu
 
-Kebaruan yang diajukan berada pada kombinasi **NeuralProphet dan data kargo udara domestik Indonesia**, dengan dua deret bongkar dan muat yang dimodelkan terpisah. Tinjauan pustaka perlu memeriksa penelitian terdahulu sebelum menyatakan bahwa kombinasi ini belum pernah diteliti.
+Penelitian terdahulu dibaca sebagai konteks, bukan pembanding angka langsung, karena objek dan metodenya berbeda. Contohnya, Single Moving Average dan Single Exponential Smoothing pada kargo domestik bulanan Bandara Ahmad Yani menghasilkan MAPE terbaik 44,13% (Tohjiwa dkk., 2025). Pada data kunjungan wisata, NeuralProphet lebih akurat daripada ARIMA dan SVR (Bajić dkk., 2025). Keunggulan metode bergantung pada data dan pembanding, sehingga penelitian ini selalu menyertakan aturan prediksi sederhana pada periode yang sama.
 
-Saat mengutip [Triebe dkk. (2021)](https://arxiv.org/abs/2111.15397), jelaskan bahwa paper tersebut membandingkan NeuralProphet dengan **Prophet** dan melaporkan peningkatan akurasi 55–92% pada kumpulan data yang diuji penulis untuk horizon pendek hingga menengah. Angka tersebut bukan hasil penelitian ini dan bukan perbandingan dengan ARIMA/SARIMA.
+### Rumusan masalah dan tujuan (sesuai naskah)
 
-### Rumusan masalah dan tujuan yang konsisten
+1. Bagaimana model NeuralProphet dapat memprediksi volume bongkar dan volume muat kargo angkutan udara domestik secara terpisah untuk satu bulan ke depan menggunakan data bulanan BPS Januari 2017–Juni 2026, serta menyajikan hasilnya melalui aplikasi berbasis web?
+2. Bagaimana kinerja prediksi NeuralProphet pada data pengujian untuk masing-masing variabel, setelah konfigurasi autoregresi dipilih berdasarkan data validasi, ditinjau dari MAE, RMSE, dan MAPE serta dibandingkan dengan aturan prediksi sederhana?
 
-1. Bagaimana mengimplementasikan NeuralProphet untuk prediksi volume bongkar dan volume muat kargo udara domestik satu bulan ke depan?
-2. Bagaimana memilih lookback berdasarkan validasi kronologis untuk masing-masing deret?
-3. Bagaimana kinerja prediksi kedua model pada data uji menurut MAE, RMSE, dan MAPE?
-4. Bagaimana menyajikan data, prediksi, dan hasil evaluasi melalui aplikasi web?
-
-Tujuan penelitian mengikuti keempat pertanyaan tersebut. Nama kategori BPS diterangkan pada batasan masalah dan metodologi, bukan dimasukkan ke judul, urgensi, atau rumusan masalah.
+Tujuan penelitian mengikuti kedua rumusan tersebut: (1) menerapkan NeuralProphet dengan pemilihan lag berbasis validasi dan menyajikan data historis, prediksi, serta evaluasi melalui aplikasi web; (2) mengukur dan menganalisis kinerja pada data pengujian serta membandingkannya dengan aturan prediksi sederhana.
 
 ## 3. Sumber dan pengolahan data
 
@@ -110,14 +107,19 @@ Hitung metrik pada **18 pasang aktual dan prediksi uji per deret**:
 
 Simpan juga tabel bulanan aktual dan prediksi, grafik keduanya, konfigurasi terpilih, hasil tiap kandidat validasi, dan tanggal cakupan. Angka pada laporan model disimpan dengan presisi penuh; tampilan aplikasi boleh membulatkan ton untuk kemudahan baca. Tidak ada target akurasi yang dijanjikan sebelum eksperimen berjalan.
 
+### Kriteria keberhasilan
+
+Pertama, model harus menghasilkan prediksi satu langkah untuk seluruh 18 bulan uji pada kedua deret. Kedua, galat model dibandingkan dengan aturan pembanding sederhana pada bulan uji yang sama. NeuralProphet dinyatakan lebih akurat hanya bila galatnya lebih kecil **dan** selisihnya signifikan menurut uji Diebold-Mariano pada α = 0,05, dengan memperhatikan koreksi Holm. Jika tidak signifikan, kinerja model dan pembanding dinyatakan belum dapat dibedakan. Tidak ada ambang MAPE karena tidak ada ambang akurasi operasional untuk objek ini. Untuk aplikasi, keberhasilan dinilai dari kelulusan kasus pengujian fungsional.
+
 ## 6. Rancangan aplikasi web
 
-Aplikasi memakai **Python + Streamlit** dengan empat bagian:
+Aplikasi memakai **Python + Streamlit** dengan lima tab:
 
-1. **Ringkasan:** cakupan 114 bulan, grafik dua deret, prediksi Juli 2026 dari model yang dilatih sampai Juni 2026, dan ringkasan kesalahan uji.
+1. **Ringkasan:** cakupan 114 bulan, grafik dua deret dengan penanda Maret 2020, prediksi Juli 2026 dari model yang dilatih sampai Juni 2026, MAE dan MAPE uji, serta pengecekan ex-post Juli 2026.
 2. **Data:** data langsung BPS untuk lima bandara utama, pilihan deret dan rentang tahun, tabel dan grafik, statistik deskriptif, serta unduhan CSV. Jika API gagal, arsip penelitian diberi label jelas.
 3. **Evaluasi model:** tanggal split, kandidat lookback beserta MAE validasi, konfigurasi terpilih, MAE/RMSE/MAPE uji, grafik dan tabel aktual versus prediksi, serta unduhan laporan eksperimen.
-4. **Eksperimen:** pengguna memilih salah satu dari lima bandara utama, bongkar atau muat, panjang riwayat, lookback, epoch, dan musiman tahunan. Data diperoleh dari API BPS tanpa unggah CSV. Satu deret dilatih per klik untuk prediksi satu bulan; hasil serta jejak parameter hanya tersimpan di sesi dan diberi label **eksperimen**, sehingga tidak mengganti hasil skripsi 114 bulan.
+4. **Diagnostik penelitian:** galat bertanda, pembanding sederhana, galat terbesar, lima seed dan rata-rata prediksinya, MASE, komponen, walk-forward 42 bulan, uji Diebold-Mariano dengan p Holm, kurva loss, serta unduhan JSON dan ZIP. Semua dibaca dari artefak dengan pemeriksaan hash.
+5. **Eksperimen:** pengguna memilih salah satu dari lima bandara utama, bongkar atau muat, panjang riwayat, lookback, epoch, dan musiman tahunan. Data diperoleh dari API BPS tanpa unggah CSV. Satu deret dilatih per klik untuk prediksi satu bulan; hasil serta jejak parameter hanya tersimpan di sesi dan diberi label **eksperimen**, sehingga tidak mengganti hasil skripsi 114 bulan.
 
 Pelatihan tidak dijalankan setiap kali pengunjung membuka halaman atau mengubah pilihan grafik. Hasil penelitian yang sudah dihitung disimpan sebagai artefak dan dibaca aplikasi. Eksperimen resmi yang memerlukan sepuluh pelatihan hanya dijalankan lewat CLI, bukan dari web. Respons API diperiksa dimensi, urutan bulan, kekosongan, dan nilai positif; hasil API disimpan sementara dalam cache enam jam. Aplikasi hanya menerima satu pekerjaan pelatihan pada satu waktu.
 
@@ -131,13 +133,15 @@ Kunci API BPS dibaca dari secret platform atau variabel lingkungan. Kunci tidak 
 
 ## 8. Tahapan Waterfall dan hasil tiap tahap
 
-| Tahap | Pekerjaan | Bukti/keluaran selesai |
+Mengikuti Tabel 3.5 naskah:
+
+| Tahap | Luaran dalam penelitian | Bukti di repositori |
 | --- | --- | --- |
-| Analisis kebutuhan | Tetapkan dua target, horizon, dataset, alur pengguna, metrik, dan batas penelitian. | Dokumen kebutuhan dan keputusan pada bagian 1–2 ini disetujui untuk dijadikan acuan. |
-| Desain | Rancang format data, split, eksperimen model, navigasi web, format laporan, integrasi API, dan pelatihan interaktif. | Diagram/alur sistem dan spesifikasi pada bagian 3–7. |
-| Implementasi | Buat pemroses CSV, pipeline model, penyimpanan hasil, dan antarmuka Streamlit. | Kode yang dapat dijalankan dan laporan model yang dihasilkan dari data beku. |
-| Pengujian | Uji kualitas data, prediksi tanpa kebocoran waktu, metrik, input web yang valid/tidak valid, dan aplikasi online. | Hasil uji yang terdokumentasi, grafik prediksi, serta pemeriksaan bahwa hasil skripsi tidak berubah akibat eksperimen. |
-| Pemeliharaan | Perbaiki bug dan dokumentasikan cara memperbarui data atau dependensi setelah sistem selesai. | Panduan menjalankan, memperbarui, dan menayangkan aplikasi. |
+| Analisis kebutuhan | Pisahkan keluaran inti dua target dari eksplorasi API dan pelatihan. | Kebutuhan F01–F04, E01–E05 dan batas nonfungsional di README. |
+| Perancangan | Alur data berbasis berkas, UML, antarmuka lima tab, serta kontrak artefak. | Bagian 3–7 dokumen ini; struktur `data/`, `cargo_forecast/`, `artifacts/`. |
+| Implementasi dan unit | Modul Python untuk data, model, provenance, pembaca hasil, dan antarmuka Streamlit. | `cargo_forecast/*.py`, `app.py`, tes unit di `tests/`. |
+| Integrasi dan sistem | Pemeriksaan kesesuaian report/data/analisis tambahan dan kasus black-box lokal. | `audit_provenance.py`, [PENGUJIAN_BLACK_BOX.md](PENGUJIAN_BLACK_BOX.md). |
+| Operasi dan pemeliharaan | Menjalankan aplikasi, memantau sumber data eksternal, memperbaiki gangguan, dan menguji ulang. | Perbaikan format permintaan BPS Web API (Oktober 2026), [PENGUJIAN_DEPLOYMENT.md](PENGUJIAN_DEPLOYMENT.md). |
 
 Waterfall digunakan untuk **pengembangan aplikasi web**. Pemilihan lookback berdasarkan validasi adalah bagian dari rancangan eksperimen penelitian, bukan pergantian metode pengembangan perangkat lunak.
 
@@ -145,11 +149,11 @@ Waterfall digunakan untuk **pengembangan aplikasi web**. Pemilihan lookback berd
 
 | Bab | Isi yang harus konsisten dengan proyek |
 | --- | --- |
-| BAB I – Pendahuluan | Fenomena IATA dan BPS, statistik deskriptif dua deret, urgensi prediksi beserta kesalahannya, rumusan masalah dan tujuan, kebaruan yang proporsional, serta batasan data publik. |
-| BAB II – Tinjauan pustaka | Kargo udara domestik, peramalan deret waktu, NeuralProphet dan tiga komponennya, horizon satu bulan, MAE/RMSE/MAPE, penelitian terkait, serta konsep aplikasi web dan Waterfall. Sitasi Triebe dkk. harus tepat terhadap Prophet. |
-| BAB III – Metodologi | Sumber dan rentang 114 bulan, pembentukan dua deret, alur praproses, split 84/12/18, kandidat lookback, pemilihan validasi, prosedur prediksi satu langkah, evaluasi uji, dan rancangan/pengujian aplikasi. |
-| BAB IV – Hasil dan pembahasan | Grafik/statistik data, hasil pemilihan lookback tiap deret, tabel dan grafik 18 prediksi uji, MAE/RMSE/MAPE, prediksi Juli 2026 dari 114 bulan, hasil implementasi web, hasil pengujian, serta pembahasan keterbatasan. |
-| BAB V – Penutup | Jawaban atas rumusan masalah berdasarkan hasil nyata, keterbatasan data dan evaluasi, serta saran pengembangan. Tidak menyimpulkan akurasi atau manfaat institusional yang belum didukung pengujian. |
+| BAB 1 – Pendahuluan | Fenomena IATA dan BPS, urgensi prediksi beserta ukuran kesalahannya, pembatasan masalah, dua rumusan masalah, tujuan dan manfaat, serta sistematika penulisan. |
+| BAB 2 – Tinjauan Pustaka | Deret waktu dan peramalan, praproses, pembelajaran mesin dan jaringan saraf, autoregresi, NeuralProphet beserta komponennya, pembagian data menurut waktu, metrik evaluasi, pembanding sederhana, MASE, uji Diebold-Mariano, teori aplikasi web (Streamlit, API, Git, deployment), Waterfall, UML, flowchart, pengujian perangkat lunak, penelitian terdahulu, dan kerangka berpikir. |
+| BAB 3 – Analisis dan Perancangan | Rekayasa kebutuhan (F01–F04, E01–E05), konfigurasi tetap NeuralProphet, tahapan Waterfall, perancangan proses (kebocoran data, split 84/12/18, pelatihan ulang, prediksi Juli, analisis tambahan), arsitektur, berkas hasil, UML, rancangan antarmuka, serta skenario evaluasi S1–S9 dan pengujian fungsional. |
+| BAB 4 – Implementasi dan Pengujian | Data dan lingkungan, alur model, tampilan lima tab, pemilihan lag, uji resmi 18 bulan, pembanding dan uji Diebold-Mariano dengan koreksi Holm, analisis tambahan, prediksi dan ex-post Juli 2026, hasil black-box, serta pembahasan dan keterbatasan. |
+| BAB 5 – Penutup | Simpulan atas kedua rumusan masalah dan saran. Tidak menyimpulkan akurasi atau manfaat institusional yang belum didukung pengujian. |
 
 ## 10. Urutan pekerjaan sampai selesai
 
@@ -190,7 +194,19 @@ Waterfall digunakan untuk **pengembangan aplikasi web**. Pemilihan lookback berd
 - Linux memakai torch CPU, dan dependensi Cloud dikunci ke lock file.
 - CI GitHub Actions ditambahkan.
 
-Hasil resmi tidak berubah. Pengujian manual daring BB-11–BB-15 dan BB-20 sudah dilakukan pada 23 Oktober 2026 (Tabel 4.17 naskah). Saat itu API masih berjalan dengan data sampai 2026-08, dan hanya unduhan ZIP yang gagal (HTTP 500). **Belum terverifikasi di Cloud:** build dan aplikasi versi 29 Oktober setelah diterbitkan, serta uji ulang bagian yang berubah: tab Data (API), expander DM/loss, dan ZIP. Daftarnya ada di [PENGUJIAN_BLACK_BOX.md](PENGUJIAN_BLACK_BOX.md).
+Hasil resmi tidak berubah.
+
+**Pemeriksaan daring 13 November 2026 (Tabel 4.17 naskah):** BB-11–BB-14 dan BB-20 lulus, sedangkan BB-15 lulus sebagian karena dua pengguna serentak tidak diuji. Tab Data menampilkan data BPS sampai 2026-09. Unduhan ZIP kedua deret berhasil, sehingga kegagalan HTTP 500 pada 23 Oktober tidak terulang. Rinciannya ada di [PENGUJIAN_BLACK_BOX.md](PENGUJIAN_BLACK_BOX.md).
+
+**Pembaruan 26 November 2026:** analisis post hoc ditambahkan (koreksi Holm atas 16 uji DM dan rata-rata prediksi lima seed).
+
+**Pembaruan 4 Desember 2026:** proyek diselaraskan dengan naskah skripsi revisi. Perubahannya:
+- koreksi Holm per periode (8 uji) dan [ANALISIS_POST_HOC.md](ANALISIS_POST_HOC.md);
+- tampilan ex-post Juli 2026 di tab Ringkasan;
+- p Holm di tabel DM dan rata-rata lima seed di tab Diagnostik;
+- kasus black-box BB-25–BB-27.
+
+Pengguna menyatakan GitHub Actions dan build Cloud hijau. Versi 4 Desember belum diterbitkan ke `main` di GitHub, sehingga tampilannya belum diuji di Cloud. Tangkapan layar Gambar 4.2 dan 4.5–4.7 naskah perlu diperbarui setelah versi ini tayang.
 
 ## 13. Analisis tambahan setelah eksperimen resmi
 
@@ -206,7 +222,7 @@ Penanda Maret 2020 pada grafik mengacu pada pernyataan WHO dan hanya menjadi kon
 
 Backtest nested walk-forward tambahan memprediksi Januari 2023–Juni 2026, 42 bulan per deret. Origin pertama Desember 2022: train dalam Januari 2017–Desember 2021 (60 bulan), validasi dalam Januari–Desember 2022 (12 bulan). Pada setiap origin berikutnya train bertambah; validasi tetap 12 bulan terakhir. Kandidat lag dipilih dengan MAE validasi masa lalu, model dilatih ulang sampai origin, lalu memprediksi bulan berikutnya. Seed 42 dan konfigurasi lain tetap. Sebanyak 336 fit dijalankan offline dan hasil dapat dilanjutkan dari checkpoint. Dua deret berjalan independen.
 
-Uji [Diebold-Mariano](UJI_SIGNIFIKANSI.md) dengan koreksi Harvey-Leybourne-Newbold membandingkan galat NeuralProphet dan kedua tolok ukur pada uji 18 bulan dan walk-forward 42 bulan, tanpa pelatihan baru. Hanya perbandingan terhadap aturan bulan sama tahun lalu yang signifikan pada α = 0,05: pada muat di kedua protokol, dan pada bongkar hanya di walk-forward. Terhadap aturan bulan sebelumnya, tidak ada perbedaan yang signifikan. [Diagnostik pelatihan](DIAGNOSTIK_PELATIHAN.md) menyajikan kurva loss model uji resmi dan sensitivitas epoch pada validasi 2024 saja. Keduanya analisis tambahan yang tidak memilih ulang konfigurasi.
+Uji [Diebold-Mariano](UJI_SIGNIFIKANSI.md) dengan koreksi Harvey-Leybourne-Newbold membandingkan galat NeuralProphet dan kedua tolok ukur pada uji 18 bulan dan walk-forward 42 bulan, tanpa pelatihan baru. Sebelum koreksi, hanya perbandingan terhadap aturan bulan sama tahun lalu yang signifikan pada α = 0,05: pada muat di kedua protokol, dan pada bongkar hanya di walk-forward. Setelah koreksi Holm atas 16 uji, hanya muat terhadap aturan bulan sama tahun lalu pada walk-forward 42 bulan yang tetap signifikan. Terhadap aturan bulan sebelumnya dan terhadap pembanding terbaik pada 18 bulan uji, tidak ada perbedaan yang signifikan ([ANALISIS_POST_HOC.md](ANALISIS_POST_HOC.md)). [Diagnostik pelatihan](DIAGNOSTIK_PELATIHAN.md) menyajikan kurva loss model uji resmi dan sensitivitas epoch pada validasi 2024 saja. Keduanya analisis tambahan yang tidak memilih ulang konfigurasi.
 
 Metrik 42 bulan dilaporkan terpisah dari uji resmi 18 bulan karena cakupan waktu dan prosedur pembaruan model berbeda. Uji beberapa seed tetap mengukur variasi pada konfigurasi resmi, bukan variasi seluruh rangkaian walk-forward. Aplikasi hanya membaca artefak tambahan, sehingga membuka tab Diagnostik tidak memicu pelatihan.
 

@@ -19,7 +19,8 @@ import streamlit as st
 from cargo_forecast.bps_api import BpsApiError, fetch_bps_cargo
 from cargo_forecast.data import descriptive_stats, load_bps_data
 from cargo_forecast.modeling import LEARNING_RATE, SEED
-from cargo_forecast.research_ui import render_research_extensions
+from cargo_forecast.posthoc import JULY, build_ex_post
+from cargo_forecast.research_ui import METHODS, render_research_extensions
 
 
 ROOT = Path(__file__).resolve().parent
@@ -33,6 +34,22 @@ BPS_URL = "https://www.bps.go.id/id/statistics-table/2/MjM1MSMy/bongkar-muat-bar
 @st.cache_data
 def thesis_data() -> pd.DataFrame:
     return load_bps_data(ROOT / "data")
+
+
+@st.cache_data
+def ex_post_rows(report: dict) -> list[dict]:
+    """Juli 2026 hanya dipakai sebagai satu titik ex-post, bukan data latih atau uji."""
+    return build_ex_post(report, load_bps_data(ROOT / "data", through=JULY))
+
+
+def posthoc_status(posthoc: dict | None) -> str:
+    """'ok', 'missing', atau 'mismatch' terhadap byte significance.json dan diagnostics.json."""
+    significance_path = ROOT / "artifacts" / "significance.json"
+    if posthoc is None or not significance_path.exists():
+        return "missing"
+    expected = {"significance_sha256": hashlib.sha256(significance_path.read_bytes()).hexdigest(),
+                "diagnostics_sha256": hashlib.sha256(DIAGNOSTICS_PATH.read_bytes()).hexdigest()}
+    return "ok" if posthoc.get("source") == expected else "mismatch"
 
 
 @st.cache_data
@@ -197,6 +214,17 @@ with tabs[0]:
             column.metric(f"{LABELS[target]} · estimasi", ton(item["next_month"]["prediksi"]))
             column.caption(f"MAE data uji: {ton(item['test_metrics']['MAE'])} | MAPE: {item['test_metrics']['MAPE']:.2f}%")
         st.info("Prediksi penelitian dibuat dari 114 bulan sampai Juni 2026. Data BPS yang terbit kemudian tidak mengubah hasil dan metrik penelitian ini.")
+        st.subheader("Pengecekan ex-post Juli 2026")
+        try:
+            rows = ex_post_rows(report)
+        except (ValueError, KeyError, FileNotFoundError):
+            st.info("Aktual Juli 2026 belum dapat dibaca dari arsip, sehingga pengecekan ex-post tidak ditampilkan.")
+        else:
+            st.dataframe(pd.DataFrame([{
+                "Deret": LABELS[row["deret"]], "Metode": METHODS[row["metode"]], "Aktual Juli 2026 (ton)": row["aktual"],
+                "Prediksi (ton)": row["prediksi"], "Galat (ton)": row["galat"], "Galat absolut (%)": row["galat_absolut_persen"],
+            } for row in rows]), hide_index=True, width="stretch")
+            st.caption("Satu titik pengamatan setelah aktual Juli terbit: tidak digabung dengan 18 bulan uji dan tidak memilih ulang konfigurasi. Galat = prediksi dikurangi aktual. Bulan sebelumnya = Juni 2026; bulan sama tahun lalu = Juli 2025.")
     else:
         st.info("Laporan model belum tersedia. Jalankan `python train.py` di lingkungan penelitian.")
 
@@ -307,11 +335,26 @@ with tabs[3]:
         st.dataframe(pd.DataFrame([{"Seed": run["seed"], **run["metrics"]} for run in detail["seed_runs"]]), hide_index=True, width="stretch")
         st.dataframe(pd.DataFrame([{"Metrik": name, **summary} for name, summary in detail["seed_summary"].items()]).rename(columns={"mean": "Rata-rata", "sample_std": "Simpangan baku sampel", "min": "Minimum", "max": "Maksimum"}), hide_index=True, width="stretch")
         st.caption(f"Seed 42 mereproduksi laporan resmi (selisih prediksi maksimum {detail['seed_42_max_forecast_difference_from_official']:.6f} ton). Kelima seed memakai periode uji yang sama; sebarannya bukan interval kepercayaan atau bukti kinerja pada bandara lain.")
+        posthoc = saved_extension("posthoc.json")
+        posthoc_state = posthoc_status(posthoc)
+        if posthoc_state == "missing":
+            st.info("Rata-rata prediksi lima seed dan koreksi Holm belum tersedia untuk versi hasil ini.")
+        elif posthoc_state == "mismatch":
+            st.error("Analisis post hoc tidak cocok dengan artefak diagnostik dan uji signifikansi.")
+        else:
+            ensemble = posthoc["rata_rata_lima_seed"][target]
+            dm = ensemble["dm_absolut_vs_pembanding_terbaik"]
+            st.write("**Rata-rata prediksi lima seed · analisis post hoc**")
+            st.dataframe(pd.DataFrame([{"Metode": "Rata-rata lima seed", **ensemble["metrics"]},
+                                       {"Metode": METHODS[ensemble["pembanding_terbaik"]], **detail["metrics"][ensemble["pembanding_terbaik"]]}]),
+                         hide_index=True, width="stretch")
+            st.caption(f"Prediksi kelima seed dirata-ratakan per bulan uji setelah evaluasi. Uji Diebold-Mariano (loss absolut) terhadap pembanding terbaik: DM* = {dm['dm_hln']:.3f}, p = {dm['p_value']:.3f}. Seed 42 tetap hasil utama karena ditetapkan sebelum pengujian.")
         st.download_button("Unduh diagnostik lengkap (JSON)", json.dumps(diagnostics, ensure_ascii=False, indent=2), file_name="diagnostik_penelitian.json", mime="application/json")
         render_research_extensions(target, report, detail, saved_extension("enrichment.json"),
             saved_extension("walk_forward.json"), {"report_sha256": diagnostics["source"]["report_sha256"],
                                                   "data_sha256": diagnostics["source"]["data_sha256"]},
-            significance=saved_extension("significance.json"), training=saved_extension("training_diagnostics.json"))
+            significance=saved_extension("significance.json"), training=saved_extension("training_diagnostics.json"),
+            holm=posthoc["holm"]["uji"] if posthoc_state == "ok" else None)
 
 with tabs[4]:
     st.subheader("Eksperimen prediksi dari data BPS langsung")

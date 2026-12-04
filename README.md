@@ -74,12 +74,12 @@ Hanya S1 yang menentukan konfigurasi. S3–S8 adalah analisis tambahan yang tida
 
 | ID | Kebutuhan fungsional | Cakupan | Kasus uji |
 | --- | --- | --- | --- |
-| F01 | Kategori inti, 114 bulan, batas Juni, dua prediksi Juli | Inti | BB-01, BB-25 |
+| F01 | Kategori inti, 114 bulan, batas Juni, dua prediksi Juli, status sumber | Inti | BB-01, BB-25, BB-28 |
 | F02 | Pilih Bongkar/Muat untuk kandidat lag, metrik, 18 pasangan, grafik uji | Inti | BB-04 |
 | F03 | Unduh laporan penelitian JSON | Inti | BB-13 (manual) |
 | F04 | Diagnostik, MASE, komponen, backtest, DM, Holm, lima seed dari artefak yang cocok | Tambahan | BB-05, BB-16–BB-19, BB-21, BB-22, BB-26, BB-27 |
-| E01 | Lima bandara dari BPS Web API dengan filter target dan tahun | Eksplorasi | BB-02, BB-03, BB-11 |
-| E02 | Arsip inti tetap tersedia saat API gagal, dengan status sumber | Eksplorasi | BB-06, BB-23, BB-24 |
+| E01 | Lima bandara dari BPS Web API dengan filter target dan tahun | Eksplorasi | BB-02, BB-03, BB-11, BB-29 |
+| E02 | Arsip inti tetap tersedia saat API gagal, dengan status sumber | Eksplorasi | BB-06, BB-23, BB-24, BB-28 |
 | E03 | Latih hanya lewat tombol dengan bandara, target, riwayat, lag, epoch, musiman | Eksplorasi | BB-07, BB-08, BB-10, BB-12 |
 | E04 | Cegah pelatihan ulang masukan identik; sembunyikan hasil konfigurasi lama | Eksplorasi | BB-08, BB-09 |
 | E05 | Jejak hasil sesi maksimal 10 dan unduhan JSON eksplorasi | Eksplorasi | BB-13 (manual) |
@@ -136,8 +136,8 @@ Analisis tambahan dapat direproduksi dengan `python enrich.py`, `python walk_for
 
 Model resmi memakai **AR linear** (`ar_layers=[]`), 10 kandidat changepoint, 100 epoch, dan learning rate 0,01. Hanya `n_lags` yang dituning. MASE memakai penyebut dari data latih hingga Desember 2024; interpretasi komponen memakai model yang mereproduksi uji resmi. Grafik PNG dan tabel CSV siap digunakan di naskah tersedia di `artifacts/figures/`.
 
-- **Ringkasan:** grafik dua deret, prediksi Juli 2026, ukuran kesalahan uji, dan pengecekan ex-post Juli 2026 terhadap aktual serta dua pembanding.
-- **Data:** grafik, statistik, tabel, dan unduhan CSV dari API BPS; pilih salah satu dari lima bandara utama, deret bongkar/muat, dan rentang tahun. Waktu pengambilan dan bulan terakhir tersedia ditampilkan. Sejak Oktober 2026, BPS membatasi satu permintaan maksimal tiga tahun dan memakai `:` untuk rentang, sehingga aplikasi mengambil 2017–2019, 2020–2022, 2023–2025, dan 2026 lalu menggabungkannya. Bulan yang baru terbit untuk sebagian bandara ditahan sampai kelima bandara lengkap. Jika API gagal, aplikasi menunggu lima menit sebelum mencoba lagi agar setiap klik tidak tertahan oleh percobaan ulang.
+- **Ringkasan:** sumber data penelitian dan status BPS Web API, grafik dua deret, prediksi Juli 2026, ukuran kesalahan uji, dan pengecekan ex-post Juli 2026 terhadap aktual serta dua pembanding.
+- **Data:** statistik deskriptif, grafik, tabel, dan unduhan CSV dari API BPS (urutan sesuai wireframe); pilih salah satu dari lima bandara utama, deret bongkar/muat, dan rentang tahun. Waktu pengambilan dan bulan terakhir tersedia ditampilkan. Sejak Oktober 2026, BPS membatasi satu permintaan maksimal tiga tahun dan memakai `:` untuk rentang, sehingga aplikasi mengambil 2017–2019, 2020–2022, 2023–2025, dan 2026 lalu menggabungkannya. Bulan yang baru terbit untuk sebagian bandara ditahan sampai kelima bandara lengkap. Jika API gagal, aplikasi menunggu lima menit sebelum mencoba lagi agar setiap klik tidak tertahan oleh percobaan ulang.
 - **Evaluasi model:** pembagian kronologis, kandidat lookback, MAE/RMSE/MAPE uji, dan grafik aktual versus prediksi.
 - **Diagnostik penelitian:** galat bertanda per bulan, tiga bulan dengan galat terbesar, metrik aturan bulan sebelumnya dan bulan sama tahun lalu pada 18 bulan uji yang sama, variasi hasil lima seed beserta rata-rata prediksi lima seed, MASE dan komponen, walk-forward 42 bulan, uji Diebold-Mariano dengan p terkoreksi Holm, serta kurva loss dan sensitivitas epoch. Analisis ini hanya untuk kategori penelitian Soekarno Hatta-Jakarta. Unduhan ZIP per deret juga memuat grafik data 114 bulan dan tabel uji signifikansi.
 - **Eksperimen:** pilih bandara, target bongkar atau muat, riwayat 60/84/semua bulan, lookback 3/6/12, epoch 25/50/100, dan musiman tahunan. Data diambil dari API tanpa unggah CSV. Satu klik melatih satu deret dan memprediksi satu bulan berikutnya. Hasil dan jejak parameter dapat diunduh sebagai JSON; hasil tersimpan hanya dalam sesi pengguna dan tidak mengganti laporan skripsi.

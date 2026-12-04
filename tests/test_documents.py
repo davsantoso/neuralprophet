@@ -6,9 +6,14 @@ import unittest
 
 import diagnose
 import export_results
+import posthoc
 
 
 class GeneratedDocumentTests(unittest.TestCase):
+    def test_posthoc_document_matches_artifact(self):
+        stored = json.loads(Path("artifacts/posthoc.json").read_text(encoding="utf-8"))
+        self.assertEqual(Path("ANALISIS_POST_HOC.md").read_text(encoding="utf-8"), "\n".join(posthoc.document_lines(stored)))
+
     def test_result_summary_matches_report(self):
         self.assertEqual(Path("HASIL_EKSPERIMEN.md").read_text(encoding="utf-8"), export_results.build_document())
 

@@ -7,6 +7,7 @@
   },
   "holm": {
     "jumlah_uji": 16,
+    "jumlah_uji_per_protokol": 8,
     "alpha": 0.05,
     "uji": [
       {
@@ -16,7 +17,9 @@
         "loss": "absolute",
         "p_value": 0.38917760264075485,
         "p_holm": 1.0,
-        "signifikan_setelah_holm": false
+        "signifikan_setelah_holm": false,
+        "p_holm_per_protokol": 1.0,
+        "signifikan_setelah_holm_per_protokol": false
       },
       {
         "deret": "bongkar",
@@ -25,7 +28,9 @@
         "loss": "squared",
         "p_value": 0.4201985472087262,
         "p_holm": 1.0,
-        "signifikan_setelah_holm": false
+        "signifikan_setelah_holm": false,
+        "p_holm_per_protokol": 1.0,
+        "signifikan_setelah_holm_per_protokol": false
       },
       {
         "deret": "bongkar",
@@ -34,7 +39,9 @@
         "loss": "absolute",
         "p_value": 0.6758856682804646,
         "p_holm": 1.0,
-        "signifikan_setelah_holm": false
+        "signifikan_setelah_holm": false,
+        "p_holm_per_protokol": 1.0,
+        "signifikan_setelah_holm_per_protokol": false
       },
       {
         "deret": "bongkar",
@@ -43,7 +50,9 @@
         "loss": "squared",
         "p_value": 0.8163393691342171,
         "p_holm": 1.0,
-        "signifikan_setelah_holm": false
+        "signifikan_setelah_holm": false,
+        "p_holm_per_protokol": 1.0,
+        "signifikan_setelah_holm_per_protokol": false
       },
       {
         "deret": "bongkar",
@@ -52,7 +61,9 @@
         "loss": "absolute",
         "p_value": 0.40991310795803304,
         "p_holm": 1.0,
-        "signifikan_setelah_holm": false
+        "signifikan_setelah_holm": false,
+        "p_holm_per_protokol": 1.0,
+        "signifikan_setelah_holm_per_protokol": false
       },
       {
         "deret": "bongkar",
@@ -61,7 +72,9 @@
         "loss": "squared",
         "p_value": 0.506351929332756,
         "p_holm": 1.0,
-        "signifikan_setelah_holm": false
+        "signifikan_setelah_holm": false,
+        "p_holm_per_protokol": 1.0,
+        "signifikan_setelah_holm_per_protokol": false
       },
       {
         "deret": "bongkar",
@@ -70,7 +83,9 @@
         "loss": "absolute",
         "p_value": 0.004096485341293375,
         "p_holm": 0.05735079477810725,
-        "signifikan_setelah_holm": false
+        "signifikan_setelah_holm": false,
+        "p_holm_per_protokol": 0.02457891204776025,
+        "signifikan_setelah_holm_per_protokol": true
       },
       {
         "deret": "bongkar",
@@ -79,7 +94,9 @@
         "loss": "squared",
         "p_value": 0.028838320115614508,
         "p_holm": 0.31722152127175957,
-        "signifikan_setelah_holm": false
+        "signifikan_setelah_holm": false,
+        "p_holm_per_protokol": 0.14419160057807254,
+        "signifikan_setelah_holm_per_protokol": false
       },
       {
         "deret": "muat",
@@ -88,7 +105,9 @@
         "loss": "absolute",
         "p_value": 0.7774086400357945,
         "p_holm": 1.0,
-        "signifikan_setelah_holm": false
+        "signifikan_setelah_holm": false,
+        "p_holm_per_protokol": 1.0,
+        "signifikan_setelah_holm_per_protokol": false
       },
       {
         "deret": "muat",
@@ -97,7 +116,9 @@
         "loss": "squared",
         "p_value": 0.9476681221876828,
         "p_holm": 1.0,
-        "signifikan_setelah_holm": false
+        "signifikan_setelah_holm": false,
+        "p_holm_per_protokol": 1.0,
+        "signifikan_setelah_holm_per_protokol": false
       },
       {
         "deret": "muat",
@@ -106,7 +127,9 @@
         "loss": "absolute",
         "p_value": 0.0096833766167959,
         "p_holm": 0.1258838960183467,
-        "signifikan_setelah_holm": false
+        "signifikan_setelah_holm": false,
+        "p_holm_per_protokol": 0.0774670129343672,
+        "signifikan_setelah_holm_per_protokol": false
       },
       {
         "deret": "muat",
@@ -115,7 +138,9 @@
         "loss": "squared",
         "p_value": 0.011856325298647406,
         "p_holm": 0.14227590358376888,
-        "signifikan_setelah_holm": false
+        "signifikan_setelah_holm": false,
+        "p_holm_per_protokol": 0.08299427709053184,
+        "signifikan_setelah_holm_per_protokol": false
       },
       {
         "deret": "muat",
@@ -124,7 +149,9 @@
         "loss": "absolute",
         "p_value": 0.3683095855079376,
         "p_holm": 1.0,
-        "signifikan_setelah_holm": false
+        "signifikan_setelah_holm": false,
+        "p_holm_per_protokol": 1.0,
+        "signifikan_setelah_holm_per_protokol": false
       },
       {
         "deret": "muat",
@@ -133,7 +160,9 @@
         "loss": "squared",
         "p_value": 0.7658846784364437,
         "p_holm": 1.0,
-        "signifikan_setelah_holm": false
+        "signifikan_setelah_holm": false,
+        "p_holm_per_protokol": 1.0,
+        "signifikan_setelah_holm_per_protokol": false
       },
       {
         "deret": "muat",
@@ -142,7 +171,9 @@
         "loss": "absolute",
         "p_value": 7.950613614285836e-05,
         "p_holm": 0.0012720981782857338,
-        "signifikan_setelah_holm": true
+        "signifikan_setelah_holm": true,
+        "p_holm_per_protokol": 0.0006360490891428669,
+        "signifikan_setelah_holm_per_protokol": true
       },
       {
         "deret": "muat",
@@ -151,7 +182,9 @@
         "loss": "squared",
         "p_value": 0.00022731841736564588,
         "p_holm": 0.0034097762604846883,
-        "signifikan_setelah_holm": true
+        "signifikan_setelah_holm": true,
+        "p_holm_per_protokol": 0.001591228921559521,
+        "signifikan_setelah_holm_per_protokol": true
       }
     ]
   },

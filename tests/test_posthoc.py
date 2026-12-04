@@ -36,6 +36,10 @@ class PosthocTests(unittest.TestCase):
         self.assertAlmostEqual(holm[("bongkar", "walk_forward_42", "same_month_last_year", "absolute")]["p_holm"], 0.057, places=3)
         significant = [key for key, row in holm.items() if row["signifikan_setelah_holm"]]
         self.assertTrue(all(key[0] == "muat" and key[1] == "walk_forward_42" for key in significant))
+        # Pengelompokan per periode (8 uji), Subbab 4.2.3 naskah.
+        self.assertAlmostEqual(holm[("muat", "test_18", "same_month_last_year", "absolute")]["p_holm_per_protokol"], 0.077, places=3)
+        self.assertAlmostEqual(holm[("bongkar", "walk_forward_42", "same_month_last_year", "absolute")]["p_holm_per_protokol"], 0.025, places=3)
+        self.assertTrue(holm[("bongkar", "walk_forward_42", "same_month_last_year", "absolute")]["signifikan_setelah_holm_per_protokol"])
         ens = stored["rata_rata_lima_seed"]
         self.assertAlmostEqual(ens["bongkar"]["metrics"]["MAE"], 1085.42, places=2)
         self.assertAlmostEqual(ens["muat"]["metrics"]["MAE"], 1188.98, places=2)

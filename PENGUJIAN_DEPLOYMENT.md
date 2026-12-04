@@ -66,11 +66,10 @@ Pemeriksaan langsung dengan key lokal:
 - Simulasi CI di Ubuntu (WSL), Python 3.12, paket dari `requirements.txt`: 48 dari 49 tes lulus pada percobaan pertama. Tes yang gagal membandingkan p-value Diebold-Mariano secara persis, padahal pustaka matematika Linux berbeda di digit ke-16. Tes itu kini memakai toleransi relatif 1e-12 dan lulus di Linux.
 - `test_provenance` lulus di Linux dengan `CI=true`. Hash CSV dan laporan cocok byte per byte pada checkout Linux; hanya versi Python/torch yang berbeda dari lingkungan penelitian.
 
-**Belum terverifikasi di Cloud (perlu dicek setelah push ke `main`):**
-- log build tidak memuat paket `nvidia-*`;
-- aplikasi terbuka dan tab Data menampilkan status sampai bulan terbaru;
-- satu pelatihan ringan berhasil;
-- GitHub Actions `Tes` hijau.
+**Status setelah push ke `main`:**
+- Aplikasi terbuka dan tab Data menampilkan status sampai bulan terbaru: **terverifikasi 13 November 2026**, dengan data sampai 2026-09 (BB-11).
+- Satu pelatihan berhasil: **terverifikasi 13 November 2026**, Kualanamu-Medan 117 bulan, 12,4 detik (BB-12).
+- GitHub Actions `Tes` hijau dan log build Cloud tanpa paket `nvidia-*`: **dinyatakan hijau oleh pengguna pada 4 Desember 2026**. Peneliti melihat langsung di GitHub dan Streamlit Cloud; tidak ada log yang disimpan di repositori ini.
 
 **Kronologi API:** pada pemeriksaan browser 23 Oktober 2026 (Tabel 4.17 naskah), tab Data masih menampilkan data BPS sampai 2026-08. Permintaan dengan format lama baru terbukti ditolak pada 29 Oktober, jadi perubahan aturan BPS terjadi di antara kedua tanggal itu.
 
@@ -86,4 +85,32 @@ Pada uji browser 23 Oktober, unduhan ZIP grafik/tabel gagal dengan HTTP 500 untu
 
 Endpoint media Streamlit mengembalikan 404, bukan 500, untuk berkas yang tidak ditemukan. Berkas unduhan juga mendapat masa tenggang satu siklus sebelum dihapus. Jadi HTTP 500 tidak berasal dari jalur kode yang dapat direproduksi. Dugaan terkuat adalah lapisan Cloud (proxy di depan aplikasi) atau kondisi sesaat di server Cloud.
 
-Probe langsung ke Cloud tidak dapat membentuk WebSocket dari luar browser, karena proxy menolak handshake. Belum ada perbaikan kode yang diklaim. Tes isi ZIP ditambahkan sebagai pengaman. Setelah versi baru terbit, uji ulang ZIP. Jika masih 500, simpan Cloud logs pada jam klik.
+Probe langsung ke Cloud tidak dapat membentuk WebSocket dari luar browser, karena proxy menolak handshake. Belum ada perbaikan kode yang diklaim. Tes isi ZIP ditambahkan sebagai pengaman.
+
+**Hasil uji ulang 13 November 2026:** ZIP kedua deret berhasil di Cloud (HTTP 200, 12 berkas; bongkar 850.000 byte, muat 842.262 byte). HTTP 500 tidak terulang. Penyebab kegagalan 23 Oktober tetap tidak diketahui dan diduga berasal dari lapisan Cloud.
+
+## Pemeriksaan daring: 13 November 2026
+
+Pemeriksaan browser terhadap versi yang tayang (Tabel 4.17 naskah):
+- BB-11–BB-14 dan BB-20 lulus;
+- BB-15 lulus sebagian, karena dua pengguna serentak tidak diuji;
+- pelatihan terberat (117 bulan, lag 12, 100 epoch) selesai dalam 6,8 detik tanpa galat;
+- tab Data menampilkan parameter tahun per permintaan `117:119`, `120:122`, `123:125`, dan `126`.
+
+Rincian setiap kasus ada di [PENGUJIAN_BLACK_BOX.md](PENGUJIAN_BLACK_BOX.md).
+
+## Penyelarasan dengan naskah: 4 Desember 2026, lokal
+
+Perubahan tampilan:
+- tab Ringkasan menampilkan pengecekan ex-post Juli 2026;
+- tab Diagnostik menampilkan p terkoreksi Holm pada tabel Diebold-Mariano serta rata-rata prediksi lima seed;
+- `artifacts/posthoc.json` menambah Holm per periode (8 uji);
+- `ANALISIS_POST_HOC.md` dibentuk dari artefak.
+
+Hasil resmi, `report.json`, dan artefak lain tidak berubah. Pemeriksaan lokal:
+- 59 tes lulus, termasuk 21 kasus black-box;
+- audit provenance cocok.
+
+Versi ini di-commit ke `main` lokal tetapi **belum di-push**, sehingga Cloud masih menjalankan versi sebelumnya. Setelah push:
+- periksa tab Ringkasan dan Diagnostik di browser;
+- perbarui Gambar 4.2 dan 4.5–4.7 naskah.

@@ -199,6 +199,11 @@ tabs = st.tabs(["Ringkasan", "Data", "Evaluasi model", "Diagnostik penelitian", 
 
 with tabs[0]:
     st.subheader("Data penelitian: Januari 2017–Juni 2026")
+    st.caption(f"Sumber data penelitian: [tabel BPS bongkar/muat barang angkutan udara dalam negeri]({BPS_URL}) · kategori Soekarno Hatta-Jakarta · Januari 2017–Juni 2026 · arsip CSV yang tidak berubah oleh data BPS terbaru.")
+    if live is None:
+        st.warning(f"Status BPS Web API: data langsung belum tersedia. {api_error}")
+    else:
+        st.success(f"Status BPS Web API: data langsung tersedia sampai {live['last_month']} untuk tab Data dan Eksperimen.")
     first, second, third = st.columns(3)
     first.metric("Observasi per deret", len(data))
     second.metric("Bongkar Juni 2026", ton(data.iloc[-1]["bongkar"]))
@@ -249,8 +254,8 @@ with tabs[1]:
         shown = airport_data.loc[airport_data["ds"].dt.year.between(*year_range)].copy()
         series = ["bongkar", "muat"] if series_choice == "Keduanya" else [series_choice.lower()]
         st.caption(f"{airport} · {len(shown)} bulan ditampilkan · ton per bulan. Data berasal dari API BPS dan dapat berbeda dari arsip penelitian jika ada revisi.")
-        st.altair_chart(history_plot(shown, series), width="stretch")
         st.dataframe(descriptive_stats(airport_data), hide_index=True, width="stretch")
+        st.altair_chart(history_plot(shown, series), width="stretch")
         export = shown.loc[:, ["ds", *series]].copy()
         export["ds"] = export["ds"].dt.strftime("%Y-%m")
         st.dataframe(export.rename(columns={"ds": "Bulan", "bongkar": "Bongkar (ton)", "muat": "Muat (ton)"}), hide_index=True, width="stretch")

@@ -115,8 +115,8 @@ Pertama, model harus menghasilkan prediksi satu langkah untuk seluruh 18 bulan u
 
 Aplikasi memakai **Python + Streamlit** dengan lima tab:
 
-1. **Ringkasan:** cakupan 114 bulan, grafik dua deret dengan penanda Maret 2020, prediksi Juli 2026 dari model yang dilatih sampai Juni 2026, MAE dan MAPE uji, serta pengecekan ex-post Juli 2026.
-2. **Data:** data langsung BPS untuk lima bandara utama, pilihan deret dan rentang tahun, tabel dan grafik, statistik deskriptif, serta unduhan CSV. Jika API gagal, arsip penelitian diberi label jelas.
+1. **Ringkasan:** cakupan 114 bulan, sumber data penelitian dan status BPS Web API, grafik dua deret dengan penanda Maret 2020, prediksi Juli 2026 dari model yang dilatih sampai Juni 2026, MAE dan MAPE uji, serta pengecekan ex-post Juli 2026.
+2. **Data:** data langsung BPS untuk lima bandara utama, pilihan deret dan rentang tahun, lalu statistik deskriptif, grafik, tabel bulanan, dan unduhan CSV (urutan Gambar 3.10). Jika API gagal, arsip penelitian diberi label jelas.
 3. **Evaluasi model:** tanggal split, kandidat lookback beserta MAE validasi, konfigurasi terpilih, MAE/RMSE/MAPE uji, grafik dan tabel aktual versus prediksi, serta unduhan laporan eksperimen.
 4. **Diagnostik penelitian:** galat bertanda, pembanding sederhana, galat terbesar, lima seed dan rata-rata prediksinya, MASE, komponen, walk-forward 42 bulan, uji Diebold-Mariano dengan p Holm, kurva loss, serta unduhan JSON dan ZIP. Semua dibaca dari artefak dengan pemeriksaan hash.
 5. **Eksperimen:** pengguna memilih salah satu dari lima bandara utama, bongkar atau muat, panjang riwayat, lookback, epoch, dan musiman tahunan. Data diperoleh dari API BPS tanpa unggah CSV. Satu deret dilatih per klik untuk prediksi satu bulan; hasil serta jejak parameter hanya tersimpan di sesi dan diberi label **eksperimen**, sehingga tidak mengganti hasil skripsi 114 bulan.
@@ -204,9 +204,10 @@ Hasil resmi tidak berubah.
 - koreksi Holm per periode (8 uji) dan [ANALISIS_POST_HOC.md](ANALISIS_POST_HOC.md);
 - tampilan ex-post Juli 2026 di tab Ringkasan;
 - p Holm di tabel DM dan rata-rata lima seed di tab Diagnostik;
-- kasus black-box BB-25–BB-27.
+- status sumber pada tab Ringkasan (Tabel 3.8) dan urutan tab Data sesuai wireframe (Gambar 3.10);
+- kasus black-box BB-25–BB-29.
 
-Pengguna menyatakan GitHub Actions dan build Cloud hijau. Versi 4 Desember belum diterbitkan ke `main` di GitHub, sehingga tampilannya belum diuji di Cloud. Tangkapan layar Gambar 4.2 dan 4.5–4.7 naskah perlu diperbarui setelah versi ini tayang.
+Pengguna menyatakan GitHub Actions dan build Cloud hijau. Versi 4 Desember belum diterbitkan ke `main` di GitHub, sehingga tampilannya belum diuji di Cloud. Tangkapan layar Gambar 4.2, 4.3, dan 4.5–4.7 naskah perlu diperbarui setelah versi ini tayang.
 
 ## 13. Analisis tambahan setelah eksperimen resmi
 

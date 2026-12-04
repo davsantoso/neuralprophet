@@ -35,8 +35,10 @@ Kebutuhan mengacu pada Tabel 3.2 naskah dan daftar kebutuhan di README.
 | BB-25 | Buka tab Ringkasan. | Tabel ex-post Juli 2026 tampil dengan 6 baris (2 deret × NeuralProphet dan dua pembanding); aktual 10.633 dan 15.496 ton; galat NeuralProphet 8,13% dan 9,12%; tanpa pelatihan. | Tabel dan nilai sesuai; fungsi fit tidak dipanggil. | Lulus | F01 |
 | BB-26 | Pada Diagnostik pilih Muat dan buka uji Diebold-Mariano. | Kolom `p Holm (16 uji)` tampil; muat terhadap bulan sama tahun lalu (18 bulan, loss absolut) memiliki p < 0,05 tetapi p Holm 0,126 dan tidak signifikan setelah Holm. | Kolom dan nilai sesuai. | Lulus | F04 |
 | BB-27 | Lihat rata-rata prediksi lima seed, ganti deret; lalu buka aplikasi dengan hash `posthoc.json` yang tidak cocok. | MAE rata-rata lima seed 1.085,42 ton (bongkar) dan 1.188,98 ton (muat). Artefak yang tidak cocok ditolak dengan pesan aman, kolom Holm tidak tampil, dan ringkasan inti tetap 114 bulan. | Nilai berubah sesuai deret; pesan penolakan tampil; ringkasan inti tetap. | Lulus | F04 |
+| BB-28 | Buka tab Ringkasan dengan API tersedia, lalu dengan API gagal. | Keterangan sumber data penelitian (tabel BPS, Soekarno Hatta-Jakarta, Januari 2017–Juni 2026) selalu tampil. Status BPS Web API menunjukkan bulan terakhir (`2026-07`) atau alasan kegagalan; ringkasan 114 bulan tetap tampil. | Keterangan sumber dan kedua status tampil sesuai kondisi API. | Lulus | F01, E02 |
+| BB-29 | Buka tab Data dengan API tersedia. | Urutan sesuai wireframe Gambar 3.10: statistik deskriptif, grafik deret, tabel data bulanan, lalu tombol unduh CSV. | Urutan elemen sesuai. | Lulus | E01 |
 
-Kriteria lulus: keluaran yang terlihat memenuhi semua keluaran yang diharapkan dan tidak ada exception aplikasi. Pada BB-07 dan BB-08, jumlah pemanggilan pelatihan hanya dipakai untuk membuktikan bahwa aksi tombol benar-benar mengendalikan proses. Pada BB-08, angka `1.234 ton` berasal dari fixture, sehingga **bukan** prediksi model yang dinilai benar. BB-25–BB-27 ditambahkan pada 4 Desember 2026 agar tampilan baru sesuai Tabel 4.8, Subbab 4.2.4.2, dan Tabel 4.15 naskah. Tabel 4.16 naskah perlu ditambah tiga baris tersebut.
+Kriteria lulus: keluaran yang terlihat memenuhi semua keluaran yang diharapkan dan tidak ada exception aplikasi. Pada BB-07 dan BB-08, jumlah pemanggilan pelatihan hanya dipakai untuk membuktikan bahwa aksi tombol benar-benar mengendalikan proses. Pada BB-08, angka `1.234 ton` berasal dari fixture, sehingga **bukan** prediksi model yang dinilai benar. BB-25–BB-27 ditambahkan pada 4 Desember 2026 agar tampilan baru sesuai Tabel 4.8, Subbab 4.2.4.2, dan Tabel 4.15 naskah. BB-28–BB-29 ditambahkan agar sesuai Tabel 3.8 (status sumber pada Ringkasan) dan Gambar 3.10 (urutan tab Data). Tabel 4.16 naskah perlu ditambah lima baris tersebut.
 
 ## Pelaksanaan ulang dan bukti
 
@@ -57,6 +59,7 @@ Riwayat hasil:
 | 29 Oktober 2026 | 18 | 52 | DM, diagnostik pelatihan, klien API per tiga tahun, validasi masukan, isi ZIP, kecocokan dokumen. Angka ini yang dicatat pada Tabel 4.16 dan Lampiran B naskah. |
 | 26 November 2026 | 18 | 55 | Tambah tiga tes post hoc (Holm dan rata-rata lima seed). |
 | 4 Desember 2026 | 21 | 59 | Tambah BB-25–BB-27 dan tes dokumen `ANALISIS_POST_HOC.md`. Semua lulus dalam 29,0 detik tanpa kasus dilewati. Audit provenance cocok untuk 10 CSV, 114 bulan, laporan model, dan versi lingkungan. |
+| 4 Desember 2026 | 23 | 61 | Tambah BB-28–BB-29 (status sumber pada Ringkasan, urutan tab Data). Semua lulus dalam 30,2 detik tanpa kasus dilewati; audit provenance tetap cocok. |
 
 Pada semua pelaksanaan, kode keluar `0`. Pada Windows, Streamlit/AppTest kadang mencetak traceback saat membersihkan direktori sementara setelah ringkasan `OK`; traceback itu tidak mengubah hasil kasus uji. Pengujian yang sama dijalankan otomatis di Linux oleh GitHub Actions setiap push ke `main`.
 
@@ -77,7 +80,7 @@ Bukti yang disimpan: tangkapan layar kelima tab (Gambar 4.2–4.8 naskah) serta 
 
 **Riwayat.** Pada pemeriksaan 23 Oktober 2026 (Streamlit 1.57), BB-20 gagal sebagian karena ZIP mengembalikan HTTP 500. Saat itu kegagalan tersebut tidak dapat direproduksi secara lokal: probe sesi Streamlit mendapat HTTP 200 dan ZIP valid di Windows (1.57.0 dan 1.66.1) dan Linux (1.66.1). Pada 13 November 2026, ZIP berhasil di Cloud. Tes `test_figures_bundle_is_a_valid_zip_per_series` tetap menjaga isi ZIP.
 
-**Belum diuji di Cloud:** tampilan baru versi 4 Desember 2026 (BB-25–BB-27), karena versi itu belum diterbitkan. Setelah tayang, ulangi pemeriksaan tab Ringkasan dan Diagnostik di browser, lalu perbarui Gambar 4.2 dan 4.5–4.7 naskah.
+**Belum diuji di Cloud:** tampilan baru versi 4 Desember 2026 (BB-25–BB-29), karena versi itu belum diterbitkan. Setelah tayang, ulangi pemeriksaan tab Ringkasan, Data, dan Diagnostik di browser, lalu perbarui Gambar 4.2, 4.3, dan 4.5–4.7 naskah.
 
 Catat per pengujian manual: tanggal/jam, URL/versi commit, browser dan perangkat, data terakhir BPS, pelaksana, hasil aktual, status, serta nama berkas bukti. Untuk BB-12, tanggal rilis BPS dapat menggeser bulan prediksi; aturan yang diuji adalah **satu bulan setelah observasi terakhir**.
 
@@ -92,4 +95,4 @@ Catat per pengujian manual: tanggal/jam, URL/versi commit, browser dan perangkat
 
 Setiap kasus dibandingkan dengan keluaran yang diharapkan. Pengujian UI otomatis memakai fixture layanan eksternal agar skenario normal dan galat dapat diulang. Pengujian manual di browser daring memeriksa integrasi jaringan, unduhan, dan batas sumber daya.
 
-**BAB 4 — hasil.** Dua puluh satu kasus black-box otomatis pada versi lokal memenuhi keluaran yang diharapkan pada 4 Desember 2026. Kasus BB-25–BB-27 ditambahkan untuk ex-post Juli 2026, p terkoreksi Holm, dan rata-rata lima seed. Pada versi daring 13 November 2026, lima pemeriksaan lulus dan satu lulus sebagian. Pengujian ini tidak mengukur ketepatan prediksi; ketepatan model dibahas dari metrik pada data uji kronologis dan backtest tambahan yang dilaporkan terpisah.
+**BAB 4 — hasil.** Dua puluh tiga kasus black-box otomatis pada versi lokal memenuhi keluaran yang diharapkan pada 4 Desember 2026. Kasus BB-25–BB-27 ditambahkan untuk ex-post Juli 2026, p terkoreksi Holm, dan rata-rata lima seed. BB-28–BB-29 ditambahkan untuk status sumber pada Ringkasan dan urutan tab Data. Pada versi daring 13 November 2026, lima pemeriksaan lulus dan satu lulus sebagian. Pengujian ini tidak mengukur ketepatan prediksi; ketepatan model dibahas dari metrik pada data uji kronologis dan backtest tambahan yang dilaporkan terpisah.

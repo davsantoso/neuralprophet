@@ -295,12 +295,29 @@ class BlackBoxTests(unittest.TestCase):
                 return json.dumps(item)
             return value
         st.cache_data.clear()
-        with patch("pathlib.Path.read_text", read_text):
+        with patch("pathlib.Path.read_text", read_text):  # posthoc mismatch
             app = self.open_app(response=bps_fixture())
         self.assertEqual(metric(app, "Observasi per deret").value, "114")
         self.assertTrue(any("Analisis post hoc tidak cocok" in item.value for item in app.error))
         table = next(frame for frame in (item.value for item in app.dataframe) if "DM*" in frame.columns)
         self.assertNotIn("p Holm (16 uji)", table.columns)
+
+    def test_bb28_summary_shows_source_and_api_status(self):
+        app = self.open_app(response=bps_fixture())
+        summary = app.tabs[0]
+        self.assertTrue(any("Sumber data penelitian" in item.value and "Soekarno Hatta-Jakarta" in item.value for item in summary.caption))
+        self.assertTrue(any("Status BPS Web API" in item.value and "2026-07" in item.value for item in summary.success))
+        self.setUp()  # The successful API response is cached; start the failure case fresh.
+        app = self.open_app(error=BpsApiError("API sementara gagal"))
+        summary = app.tabs[0]
+        self.assertTrue(any("Sumber data penelitian" in item.value for item in summary.caption))
+        self.assertTrue(any("Status BPS Web API" in item.value and "API sementara gagal" in item.value for item in summary.warning))
+        self.assertEqual(metric(app, "Observasi per deret").value, "114")
+
+    def test_bb29_data_tab_shows_statistics_before_chart(self):
+        app = self.open_app(response=bps_fixture())
+        order = [node.type for node in app.tabs[1] if node.type in ("dataframe", "vega_lite_chart", "download_button")]
+        self.assertEqual(order, ["dataframe", "vega_lite_chart", "dataframe", "download_button"])
 
 
 if __name__ == "__main__":

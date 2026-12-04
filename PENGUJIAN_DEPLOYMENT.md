@@ -102,15 +102,16 @@ Rincian setiap kasus ada di [PENGUJIAN_BLACK_BOX.md](PENGUJIAN_BLACK_BOX.md).
 ## Penyelarasan dengan naskah: 4 Desember 2026, lokal
 
 Perubahan tampilan:
-- tab Ringkasan menampilkan pengecekan ex-post Juli 2026;
+- tab Ringkasan menampilkan sumber data penelitian, status BPS Web API, dan pengecekan ex-post Juli 2026;
+- tab Data menampilkan statistik deskriptif sebelum grafik, sesuai wireframe;
 - tab Diagnostik menampilkan p terkoreksi Holm pada tabel Diebold-Mariano serta rata-rata prediksi lima seed;
 - `artifacts/posthoc.json` menambah Holm per periode (8 uji);
 - `ANALISIS_POST_HOC.md` dibentuk dari artefak.
 
 Hasil resmi, `report.json`, dan artefak lain tidak berubah. Pemeriksaan lokal:
-- 59 tes lulus, termasuk 21 kasus black-box;
+- 61 tes lulus, termasuk 23 kasus black-box;
 - audit provenance cocok.
 
 Versi ini di-commit ke `main` lokal tetapi **belum di-push**, sehingga Cloud masih menjalankan versi sebelumnya. Setelah push:
-- periksa tab Ringkasan dan Diagnostik di browser;
-- perbarui Gambar 4.2 dan 4.5–4.7 naskah.
+- periksa tab Ringkasan, Data, dan Diagnostik di browser;
+- perbarui Gambar 4.2, 4.3, dan 4.5–4.7 naskah.

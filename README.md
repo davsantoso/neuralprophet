@@ -1,39 +1,77 @@
 # Implementasi NeuralProphet untuk prediksi volume bongkar dan muat kargo udara domestik
 
-Aplikasi skripsi untuk dua deret bulanan **bongkar** dan **muat** kargo udara domestik (ton/bulan). Kategori data publik BPS yang dipakai adalah **Soekarno Hatta-Jakarta**. Setiap deret dilatih sebagai model univariat tersendiri untuk memprediksi satu bulan berikutnya. Aplikasi web dikembangkan dengan metode Waterfall untuk menyajikan hasil penelitian; aplikasi ini bukan sistem resmi bandara.
+Repositori ini berisi kode, data, hasil, dan aplikasi web skripsi tentang prediksi dua deret bulanan kargo udara domestik: **bongkar** dan **muat** (ton/bulan). Data berasal dari tabel publik BPS, kategori **Soekarno Hatta-Jakarta**. Setiap deret dimodelkan dengan NeuralProphet sebagai model univariat tersendiri untuk memprediksi satu bulan berikutnya.
 
-Rancangan penelitian dan pengembangan lengkap: [PLAN_PROYEK.md](PLAN_PROYEK.md).
-Angka hasil validasi, uji, rincian prediksi bulanan, dan ex-post Juli 2026: [HASIL_EKSPERIMEN.md](HASIL_EKSPERIMEN.md).
-Analisis galat, tolok ukur sederhana, dan kepekaan seed: [DIAGNOSTIK_PENELITIAN.md](DIAGNOSTIK_PENELITIAN.md).
-MASE, interpretasi komponen, dan backtest 42 bulan: [PENGAYAAN_PENELITIAN.md](PENGAYAAN_PENELITIAN.md).
-Uji Diebold-Mariano: [UJI_SIGNIFIKANSI.md](UJI_SIGNIFIKANSI.md); koreksi Holm dan rata-rata lima seed: [ANALISIS_POST_HOC.md](ANALISIS_POST_HOC.md).
-Kurva loss dan sensitivitas epoch: [DIAGNOSTIK_PELATIHAN.md](DIAGNOSTIK_PELATIHAN.md).
-Jejak sumber, sidik jari data, dan versi lingkungan: [JEJAK_PENELITIAN.md](JEJAK_PENELITIAN.md).
-Rancangan dan keputusan integrasi data langsung: [RENCANA_INTEGRASI_BPS_API.md](RENCANA_INTEGRASI_BPS_API.md).
-Matriks dan hasil pengujian fungsional black-box: [PENGUJIAN_BLACK_BOX.md](PENGUJIAN_BLACK_BOX.md); catatan deployment: [PENGUJIAN_DEPLOYMENT.md](PENGUJIAN_DEPLOYMENT.md).
+Aplikasi web Streamlit dikembangkan dengan metode Waterfall untuk menyajikan hasil penelitian. Aplikasi ini bukan sistem resmi bandara.
+
+- Aplikasi daring: [prediksi-kargo-domestik.streamlit.app](https://prediksi-kargo-domestik.streamlit.app/)
+- Sumber data: [tabel BPS bongkar muat barang angkutan udara dalam negeri di lima bandara utama](https://www.bps.go.id/id/statistics-table/2/MjM1MSMy/bongkar-muat-barang-angkutan-udara-dalam-negeri-di-5-bandara-utama.html)
+
+## Alur proyek
+
+```mermaid
+flowchart TD
+    subgraph Penelitian["Alur penelitian (offline, hasil dibekukan)"]
+        CSV["data/*.csv<br/>arsip BPS 2017–2026"] --> DATA["cargo_forecast/data.py<br/>tabel 114 bulan, Jan 2017–Jun 2026"]
+        DATA --> TRAIN["train.py<br/>pilih lag, uji 18 bulan, prediksi Juli 2026"]
+        TRAIN --> REPORT["artifacts/report.json<br/>hasil resmi"]
+        REPORT --> EXTRA["diagnose.py, enrich.py, walk_forward.py,<br/>significance.py, training_diagnostics.py, posthoc.py"]
+        EXTRA --> ART["artifacts/*.json<br/>analisis tambahan + hash sumber"]
+        REPORT --> DOCS["Dokumen hasil *.md<br/>dan artifacts/figures/"]
+        ART --> DOCS
+    end
+    subgraph Aplikasi["Aplikasi web (app.py)"]
+        REPORT --> UI["Ringkasan, Evaluasi model,<br/>Diagnostik penelitian"]
+        ART --> UI
+        API["BPS Web API<br/>lima bandara, data terbaru"] --> LIVE["Data, Eksperimen<br/>satu pelatihan per klik, hanya di sesi"]
+    end
+```
+
+Alur penelitian dijalankan sekali secara offline, lalu hasilnya disimpan sebagai artefak JSON. Aplikasi hanya membaca artefak tersebut, sehingga membuka halaman tidak melatih model. Data dari BPS Web API dipakai untuk tab Data dan Eksperimen, dan tidak pernah mengubah hasil penelitian.
+
+## Peta dokumen
+
+Baca dari atas ke bawah. Dokumen bertanda **dibuat oleh skrip** tidak disunting manual; jalankan skripnya untuk memperbarui isi.
+
+| No. | Dokumen | Isi | Sumber |
+| ---: | --- | --- | --- |
+| 1 | README.md (dokumen ini) | Gambaran proyek, hasil utama, cara menjalankan dan mereproduksi | Manual |
+| 2 | [PLAN_PROYEK.md](PLAN_PROYEK.md) | Rancangan penelitian, eksperimen, aplikasi, dan susunan laporan | Manual |
+| 3 | [HASIL_EKSPERIMEN.md](HASIL_EKSPERIMEN.md) | Hasil validasi dan uji, prediksi bulanan, ex-post Juli 2026 | Dibuat oleh `export_results.py` |
+| 4 | [DIAGNOSTIK_PENELITIAN.md](DIAGNOSTIK_PENELITIAN.md) | Analisis galat, pembanding sederhana, kepekaan lima seed | Dibuat oleh `diagnose.py` |
+| 5 | [PENGAYAAN_PENELITIAN.md](PENGAYAAN_PENELITIAN.md) | MASE, interpretasi komponen, walk-forward 42 bulan | Dibuat oleh `export_enrichment.py` |
+| 6 | [UJI_SIGNIFIKANSI.md](UJI_SIGNIFIKANSI.md) | Uji Diebold-Mariano | Dibuat oleh `significance.py` |
+| 7 | [ANALISIS_POST_HOC.md](ANALISIS_POST_HOC.md) | Koreksi Holm dan rata-rata prediksi lima seed | Dibuat oleh `posthoc.py` |
+| 8 | [DIAGNOSTIK_PELATIHAN.md](DIAGNOSTIK_PELATIHAN.md) | Kurva loss dan sensitivitas epoch | Dibuat oleh `training_diagnostics.py` |
+| 9 | [JEJAK_PENELITIAN.md](JEJAK_PENELITIAN.md) | Jejak sumber, sidik jari data, versi lingkungan, rantai hash | Manual |
+| 10 | [RENCANA_INTEGRASI_BPS_API.md](RENCANA_INTEGRASI_BPS_API.md) | Cara kerja integrasi BPS Web API dan tab Eksperimen | Manual |
+| 11 | [PENGUJIAN_BLACK_BOX.md](PENGUJIAN_BLACK_BOX.md) | Kasus dan hasil pengujian fungsional black-box | Manual |
+| 12 | [PENGUJIAN_DEPLOYMENT.md](PENGUJIAN_DEPLOYMENT.md) | Cara deploy dan status aplikasi daring | Manual |
+| 13 | [RIWAYAT_PROYEK.md](RIWAYAT_PROYEK.md) | Kronologi pengerjaan, pemeriksaan, dan temuan | Manual |
 
 ## Data dan rancangan eksperimen
 
-Data penelitian dibekukan pada **Januari 2017–Juni 2026 (114 bulan)**. Berkas BPS di `data/` sudah memuat Juli 2026, tetapi bulan itu tidak masuk eksperimen inti. Tab Data dan Eksperimen memakai [BPS Web API](https://webapi.bps.go.id/documentation/) untuk membaca publikasi terbaru, yang mungkin telah direvisi. Sumber tabel: [BPS](https://www.bps.go.id/id/statistics-table/2/MjM1MSMy/bongkar-muat-barang-angkutan-udara-dalam-negeri-di-5-bandara-utama.html).
+Data penelitian dibekukan pada **Januari 2017–Juni 2026 (114 bulan)**. Berkas BPS di `data/` sudah memuat Juli 2026, tetapi bulan itu tidak masuk eksperimen inti dan hanya dipakai untuk pengecekan ex-post. Tab Data dan Eksperimen memakai [BPS Web API](https://webapi.bps.go.id/documentation/) untuk membaca publikasi terbaru, yang mungkin telah direvisi.
 
 | Bagian | Periode | Banyak bulan | Fungsi |
 | --- | --- | ---: | --- |
-| Train | Jan 2017–Des 2023 | 84 | Latih kandidat `n_lags` |
-| Validasi | Jan–Des 2024 | 12 | Pilih `n_lags` dengan MAE terkecil |
-| Uji | Jan 2025–Jun 2026 | 18 | Evaluasi akhir MAE, RMSE, MAPE |
+| Data latih | Jan 2017–Des 2023 | 84 | Melatih kandidat `n_lags` |
+| Data validasi | Jan–Des 2024 | 12 | Memilih `n_lags` dengan MAE terkecil |
+| Data uji | Jan 2025–Jun 2026 | 18 | Evaluasi akhir MAE, RMSE, MAPE |
 
-Kandidat lookback adalah 3, 6, dan 12 bulan. Setiap model memiliki tren, musiman tahunan, dan autoregresi (`n_forecasts=1`), dengan 100 epoch dan learning rate 0,01 yang sama. Pada validasi dan uji, `yhat1` untuk bulan tertentu memakai data aktual dari bulan-bulan sebelumnya sebagai riwayat. Parameter model tetap dibekukan sepanjang masing-masing periode evaluasi. Setelah lookback dipilih, model dilatih ulang dengan train+validasi sebelum diuji; setelah pengujian, model dilatih pada seluruh 114 bulan untuk prediksi Juli 2026. Nilai uji tidak dipakai untuk memilih lookback.
+Kandidat lag adalah 3, 6, dan 12 bulan. Setiap model memiliki tren, musiman tahunan, dan autoregresi (`n_forecasts=1`), dengan 100 epoch, learning rate 0,01, dan seed 42 yang sama.
+- Pada validasi dan uji, `yhat1` untuk bulan tertentu memakai data aktual bulan-bulan sebelumnya sebagai riwayat. Parameter model tetap dibekukan sepanjang masing-masing periode evaluasi.
+- Setelah lag dipilih, dilakukan pelatihan ulang dengan data latih + validasi (96 bulan) sebelum diuji. Nilai uji tidak dipakai untuk memilih lag.
+- Setelah pengujian, model dilatih pada seluruh 114 bulan untuk prediksi Juli 2026. Prediksi ini dibuat seolah-olah data berakhir pada Juni 2026; nilai Juli di berkas BPS tidak dimasukkan ke eksperimen inti.
 
-Prediksi Juli 2026 yang ditampilkan adalah prediksi yang dibuat seolah-olah data berakhir pada Juni 2026. Nilai Juli yang kini tersedia di berkas BPS tidak dimasukkan ke eksperimen inti.
-
-| Deret | Lookback terpilih | MAE uji (ton) | RMSE uji (ton) | MAPE uji | Prediksi Juli 2026 (ton) |
+| Deret | Lag terpilih | MAE uji (ton) | RMSE uji (ton) | MAPE uji | Prediksi Juli 2026 (ton) |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Bongkar | 6 bulan | 1.189,47 | 1.457,03 | 13,66% | 9.768,53 |
 | Muat | 3 bulan | 1.310,38 | 1.561,21 | 7,36% | 16.909,51 |
 
-Semua angka dihitung dari model nyata dan disimpan dengan presisi penuh di `artifacts/report.json`. Metrik uji berasal dari 18 bulan uji per deret; prediksi Juli dibuat setelah model dilatih ulang pada 114 bulan.
+Semua angka dihitung dari model nyata dan disimpan dengan presisi penuh di `artifacts/report.json`. Metrik uji berasal dari 18 bulan uji per deret; prediksi Juli dibuat setelah pelatihan ulang pada 114 bulan.
 
-Hanya `n_lags` yang dipilih lewat validasi; parameter lain ditetapkan sebelum eksperimen: `ar_layers=[]` (AR linear tanpa lapisan tersembunyi), `growth="linear"`, `n_changepoints=10`, `yearly_seasonality=True` (orde Fourier bawaan 6), musiman mingguan/harian nonaktif, tanpa kovariat eksternal. Menurut rumus, model muat memiliki 27 parameter dan bongkar 30 (tren 12, musiman 12, AR = jumlah lag). NeuralProphet 0.9.0 menyimpan satu delta kemiringan tambahan untuk segmen pertama, sehingga bobot yang benar-benar dilatih adalah **28 (muat) dan 31 (bongkar)**, keduanya kurang dari sepertiga 96 bulan pelatihan ulang.
+Hanya `n_lags` yang dipilih lewat validasi. Parameter lain ditetapkan sebelum eksperimen: `ar_layers=[]` (AR linear tanpa lapisan tersembunyi), `growth="linear"`, `n_changepoints=10`, `yearly_seasonality=True` (orde Fourier bawaan 6), musiman mingguan/harian nonaktif, dan tanpa kovariat eksternal. Menurut rumus, model muat memiliki 27 parameter dan bongkar 30 (tren 12, musiman 12, AR = jumlah lag). NeuralProphet 0.9.0 menyimpan satu delta kemiringan tambahan untuk segmen pertama, sehingga bobot yang benar-benar dilatih adalah **28 (muat) dan 31 (bongkar)**, keduanya kurang dari sepertiga 96 bulan pelatihan ulang.
 
 ## Hasil utama
 
@@ -58,18 +96,18 @@ Hasil hanya berlaku untuk kategori Soekarno Hatta-Jakarta dan periode uji terseb
 
 ## Skenario evaluasi dan kebutuhan sistem
 
-Hanya S1 yang menentukan konfigurasi. S3–S8 adalah analisis tambahan yang tidak memilih ulang lag, sedangkan S9 menguji masukan bermasalah. Eksperimen luring melibatkan **370 pelatihan model**: 368 untuk S1–S8, ditambah 2 untuk rekonstruksi komponen.
+Hanya S1 yang menentukan konfigurasi. S3–S8 adalah analisis tambahan yang tidak memilih ulang lag, sedangkan S9 menguji masukan bermasalah. Eksperimen offline melibatkan **370 pelatihan model**: 368 untuk S1–S8, ditambah 2 untuk rekonstruksi komponen.
 
 | Kode | Skenario | Data dan pelatihan | Bukti |
 | --- | --- | --- | --- |
-| S1 | Pemilihan lag 3/6/12 | Latih 84, validasi 12 bulan; 6 pelatihan | `report.json` |
-| S2 | Uji resmi kronologis | Latih 96, uji 18 bulan; 2 pelatihan | `report.json` |
+| S1 | Pemilihan lag 3/6/12 | Data latih 84, validasi 12 bulan; 6 pelatihan | `report.json` |
+| S2 | Uji resmi kronologis | Data latih 96, uji 18 bulan; 2 pelatihan | `report.json` |
 | S3 | Pembanding sederhana | 18 bulan uji yang sama; tanpa pelatihan | `diagnostics.json` |
 | S4 | Uji Diebold-Mariano | Prediksi S2, S3, S6; 8 perbandingan per deret; tanpa pelatihan | `significance.json`, `posthoc.json` |
-| S5 | Pengulangan lima seed | Latih 96, uji 18 bulan; 10 pelatihan | `diagnostics.json` |
+| S5 | Pengulangan lima seed | Data latih 96, uji 18 bulan; 10 pelatihan | `diagnostics.json` |
 | S6 | Walk-forward tersarang | 42 origin × 4 pelatihan × 2 deret = 336 pelatihan | `walk_forward.json` |
 | S7 | Sensitivitas epoch dan kurva loss | 5 epoch × 2 deret + 2 kurva loss = 12 pelatihan | `training_diagnostics.json` |
-| S8 | Ex-post Juli 2026 | Latih 114 bulan; 1 pelatihan per deret; 1 titik | `report.json`, CSV 2026 |
+| S8 | Ex-post Juli 2026 | Data latih 114 bulan; 1 pelatihan per deret; 1 titik | `report.json`, CSV 2026 |
 | S9 | Ketahanan masukan | Fixture; pengujian otomatis | `tests/` |
 
 | ID | Kebutuhan fungsional | Cakupan | Kasus uji |
@@ -77,7 +115,7 @@ Hanya S1 yang menentukan konfigurasi. S3–S8 adalah analisis tambahan yang tida
 | F01 | Kategori inti, 114 bulan, batas Juni, dua prediksi Juli, status sumber | Inti | BB-01, BB-25, BB-28 |
 | F02 | Pilih Bongkar/Muat untuk kandidat lag, metrik, 18 pasangan, grafik uji | Inti | BB-04 |
 | F03 | Unduh laporan penelitian JSON | Inti | BB-13 (manual) |
-| F04 | Diagnostik, MASE, komponen, backtest, DM, Holm, lima seed dari artefak yang cocok | Tambahan | BB-05, BB-16–BB-19, BB-21, BB-22, BB-26, BB-27 |
+| F04 | Diagnostik, MASE, komponen, walk-forward, DM, Holm, lima seed dari artefak yang cocok | Tambahan | BB-05, BB-16–BB-19, BB-21, BB-22, BB-26, BB-27 |
 | E01 | Lima bandara dari BPS Web API dengan filter target dan tahun | Eksplorasi | BB-02, BB-03, BB-11, BB-29 |
 | E02 | Arsip inti tetap tersedia saat API gagal, dengan status sumber | Eksplorasi | BB-06, BB-23, BB-24, BB-28 |
 | E03 | Latih hanya lewat tombol dengan bandara, target, riwayat, lag, epoch, musiman | Eksplorasi | BB-07, BB-08, BB-10, BB-12 |
@@ -89,7 +127,10 @@ Kebutuhan nonfungsional:
 - Cache API enam jam, satu pekerjaan pelatihan pada satu waktu, dan minimal 60 bulan data eksperimen.
 - Ringkasan inti tidak berubah ketika pilihan eksplorasi diganti.
 - Tidak ada klaim kapasitas pengguna serentak yang terukur.
-Statistik deskriptif 114 bulan dapat diperiksa ulang dengan `python audit_data.py`:
+
+## Statistik deskriptif data
+
+Statistik 114 bulan dapat diperiksa ulang dengan `python audit_data.py`:
 
 | Deret | Minimum (ton) | Maksimum (ton) | Rata-rata perubahan absolut bulanan (ton) | Rata-rata perubahan absolut bulanan (%) |
 | --- | ---: | ---: | ---: | ---: |
@@ -98,19 +139,28 @@ Statistik deskriptif 114 bulan dapat diperiksa ulang dengan `python audit_data.p
 
 Angka tersebut menunjukkan perbedaan rentang dan besarnya perubahan relatif, sehingga dapat dipakai sebagai uraian deskriptif dua deret pada latar belakang. Angka persentase adalah rata-rata nilai absolut perubahan terhadap bulan sebelumnya.
 
+## Tab aplikasi
+
+- **Ringkasan:** sumber data penelitian dan status BPS Web API, grafik dua deret, prediksi Juli 2026, ukuran kesalahan uji, dan pengecekan ex-post Juli 2026 terhadap aktual serta dua pembanding.
+- **Data:** statistik deskriptif, grafik, tabel, dan unduhan CSV dari API BPS (urutan sesuai wireframe). Pengguna memilih salah satu dari lima bandara utama, deret bongkar/muat, dan rentang tahun. Waktu pengambilan dan bulan terakhir tersedia ditampilkan. Cara pengambilan data, termasuk batas tiga tahun per permintaan BPS, dijelaskan di [RENCANA_INTEGRASI_BPS_API.md](RENCANA_INTEGRASI_BPS_API.md).
+- **Evaluasi model:** pembagian kronologis, kandidat lag, MAE/RMSE/MAPE uji, dan grafik aktual versus prediksi.
+- **Diagnostik penelitian:** galat bertanda per bulan, tiga bulan dengan galat terbesar, metrik dua pembanding pada 18 bulan uji yang sama, variasi lima seed beserta rata-rata prediksinya, MASE dan komponen, walk-forward 42 bulan, uji Diebold-Mariano dengan p terkoreksi Holm, serta kurva loss dan sensitivitas epoch. Analisis ini hanya untuk kategori penelitian Soekarno Hatta-Jakarta. Unduhan ZIP per deret juga memuat grafik data 114 bulan dan tabel uji signifikansi.
+- **Eksperimen:** pilih bandara, target bongkar atau muat, "Riwayat pelatihan" (60/84 bulan terakhir atau semua data), "Lookback (bulan)" 3/6/12, "Epoch" 25/50/100, dan "Musiman tahunan". Data diambil dari API tanpa unggah CSV. Satu klik melatih satu deret dan memprediksi satu bulan berikutnya. Hasil dan jejak parameter dapat diunduh sebagai JSON; hasil tersimpan hanya dalam sesi pengguna dan tidak mengganti laporan skripsi.
+
+Eksperimen satu kali pelatihan tidak memiliki metrik uji tersendiri. MAE, RMSE, dan MAPE pada tab Evaluasi model hanya berlaku bagi dua deret penelitian Soekarno Hatta-Jakarta.
+
 ## Menjalankan secara lokal
 
-NeuralProphet 0.9.0 memerlukan **Python 3.9–3.12**; gunakan Python 3.12. Python 3.13 tidak dapat memasang versi tersebut.
-Metadata paketnya menulis `Requires-Python <=3.12`, sehingga pip menolak Python 3.12.1 ke atas. Pasang dependensi dengan [uv](https://docs.astral.sh/uv/), seperti lingkungan penelitian dan CI.
-Proyek NeuralProphet [menyarankan WSL2 untuk Windows](https://pypi.org/project/neuralprophet/); target deployment Streamlit Community Cloud berbasis Linux.
+NeuralProphet 0.9.0 memerlukan **Python 3.9–3.12**; gunakan Python 3.12. Python 3.13 tidak dapat memasang versi tersebut. Metadata paketnya menulis `Requires-Python <=3.12`, sehingga pip menolak Python 3.12.1 ke atas. Karena itu, pasang dependensi dengan [uv](https://docs.astral.sh/uv/), seperti lingkungan penelitian dan CI. Proyek NeuralProphet [menyarankan WSL2 untuk Windows](https://pypi.org/project/neuralprophet/); target deployment Streamlit Community Cloud berbasis Linux.
 
 ```powershell
 uv venv --python 3.12 .venv
 .venv\Scripts\Activate.ps1
 uv pip install -r requirements.txt
-python train.py
 streamlit run app.py
 ```
+
+Artefak hasil sudah tersedia di `artifacts/`, sehingga aplikasi langsung dapat dijalankan tanpa pelatihan. Jika `artifacts/report.json` belum ada, buat dengan `python train.py` sebelum menjalankan atau men-deploy aplikasi.
 
 `requirements.txt` memuat paket utama dan mengunci semua dependensi turunan ke `requirements-lock.txt` lewat baris `-c`. Dengan begitu, Cloud, devcontainer, dan CI memasang versi yang sama dengan lingkungan penelitian. Di Linux x86_64, `torch` dipasang dari wheel CPU resmi PyTorch karena wheel PyPI Linux menarik paket CUDA berukuran gigabyte yang tidak dipakai. Windows tetap memakai `torch==2.14.0` dari PyPI.
 
@@ -122,31 +172,48 @@ BPS_API_KEY = "key-anda-dari-bps"
 
 Nilainya adalah **key saja**, bukan URL endpoint. Pada Streamlit Community Cloud, simpan baris yang sama di **Settings → Secrets**. Jangan memasukkan key ke repositori atau mengirimkannya lewat chat. Tanpa key atau saat API gagal, tab Data menampilkan arsip penelitian yang diberi label, dan pelatihan dengan data terbaru tidak tersedia.
 
-`train.py` dapat membuat ulang `artifacts/report.json` berisi konfigurasi, hasil validasi, prediksi dan metrik uji, serta prediksi satu bulan berikutnya. Artefak hasil saat ini sudah tersedia. Aplikasi membacanya tanpa melatih ulang saat setiap pengunjung membuka halaman. Jika berkas belum ada, buat dengan `python train.py` sebelum deploy. Jalankan `python export_results.py` setelah pelatihan untuk memperbarui `HASIL_EKSPERIMEN.md` dan `python audit_provenance.py --write` setelah meninjau perubahan untuk memperbarui sidik jari penelitian.
+## Mereproduksi hasil penelitian
 
-Jalankan `python diagnose.py` **secara offline** untuk menghitung ulang analisis tambahan. Perintah ini melatih sepuluh model (lima seed untuk masing-masing deret) dengan lookback yang sudah dipilih, lalu menulis `artifacts/diagnostics.json` dan `DIAGNOSTIK_PENELITIAN.md`. Aplikasi hanya membaca artefak tersebut; membuka tab Diagnostik tidak menjalankan pelatihan. Seed 42 mereproduksi prediksi uji resmi, dan artefak tambahan menyimpan SHA-256 data serta laporan resmi.
+Jalankan skrip berikut secara offline, berurutan, dari akar proyek dalam lingkungan Python 3.12. Setiap skrip membaca artefak dari langkah sebelumnya. Jumlah pelatihan seluruhnya 370.
 
-Uji data, parser API, antarmuka, hasil, diagnostik, batas waktu prediksi, jejak penelitian, pelatihan ulang, dan kecocokan dokumen hasil dengan artefaknya dapat dijalankan lewat `python -m unittest discover -s tests -v`. GitHub Actions ([`.github/workflows/tests.yml`](.github/workflows/tests.yml)) menjalankan tes yang sama pada Linux dan Python 3.12 setiap push ke `main` dan setiap pull request. Di CI, hanya perbandingan versi Python/paket pada manifest yang dilewati karena lingkungannya bukan lingkungan penelitian. Hash CSV dan laporan tetap diperiksa byte per byte. `python audit_provenance.py` memeriksa bahwa CSV, laporan, dan versi lingkungan masih cocok dengan manifest. `requirements-lock.txt` merekam versi lengkap paket pada lingkungan yang menghasilkan hasil di atas.
+| No. | Perintah | Pelatihan | Membaca | Menulis |
+| ---: | --- | ---: | --- | --- |
+| 1 | `python train.py` | 10 | `data/` | `artifacts/report.json` |
+| 2 | `python export_results.py` | – | `report.json`, `data/` | `HASIL_EKSPERIMEN.md` |
+| 3 | `python diagnose.py` | 10 | `report.json`, `data/` | `artifacts/diagnostics.json`, `DIAGNOSTIK_PENELITIAN.md` |
+| 4 | `python enrich.py` | 2 | `report.json`, `diagnostics.json` | `artifacts/enrichment.json` |
+| 5 | `python walk_forward.py --workers 4` | 336 | `report.json`, `data/` | `artifacts/walk_forward.json` |
+| 6 | `python export_enrichment.py` | – | `report.json`, `enrichment.json`, `walk_forward.json`, `diagnostics.json` | `PENGAYAAN_PENELITIAN.md`, grafik PNG dan tabel CSV siap pakai untuk naskah di `artifacts/figures/` |
+| 7 | `python significance.py` | – | `report.json`, `diagnostics.json`, `walk_forward.json`, `data/` | `artifacts/significance.json`, `artifacts/figures/uji_signifikansi.csv`, `UJI_SIGNIFIKANSI.md` |
+| 8 | `python training_diagnostics.py` | 12 | `report.json`, `data/` | `artifacts/training_diagnostics.json`, grafik di `artifacts/figures/`, `DIAGNOSTIK_PELATIHAN.md` |
+| 9 | `python posthoc.py` | – | `significance.json`, `diagnostics.json` | `artifacts/posthoc.json`, `ANALISIS_POST_HOC.md` |
+| 10 | `python audit_provenance.py --write` | – | CSV, `report.json`, versi lingkungan | `artifacts/provenance.json` |
 
-## Interaksi aplikasi
+Catatan per langkah:
+- **Langkah 1** melatih ulang eksperimen resmi. Jalankan hanya jika data atau eksperimen memang sengaja diubah, dan periksa perbedaannya terlebih dahulu (lihat [JEJAK_PENELITIAN.md](JEJAK_PENELITIAN.md)).
+- **Langkah 3** melatih lima seed untuk masing-masing deret dengan lag yang sudah dipilih. Seed 42 mereproduksi prediksi uji resmi. `python diagnose.py --docs-only` menulis ulang `DIAGNOSTIK_PENELITIAN.md` dari artefak tanpa pelatihan.
+- **Langkah 4** melatih ulang model sampai Desember 2024 untuk interpretasi komponen; model ini wajib mereproduksi prediksi uji resmi. MASE memakai penyebut dari data latih hingga Desember 2024.
+- **Langkah 5** menghasilkan 42 prediksi per deret pada Januari 2023–Juni 2026. Setiap origin memakai 12 bulan validasi terdahulu untuk memilih lag, lalu melatih ulang sampai origin. Tiap worker memakai satu thread CPU; `--workers 1` mengurangi beban. Checkpoint `.tmp/walk_forward_checkpoint.json` memungkinkan proses dilanjutkan tanpa mengulang bulan yang sudah selesai. Artefak akhir menyimpan batas data latih/validasi tiap bulan, konfigurasi, prediksi, dan hash sumber.
+- **Langkah 7** menghitung uji Diebold-Mariano (koreksi Harvey-Leybourne-Newbold) dari prediksi yang sudah tersimpan.
+- **Langkah 8** membuat grafik data 114 bulan, kurva loss model uji resmi (wajib mereproduksi 18 prediksi resmi), dan sensitivitas epoch pada data validasi 2024 saja.
+- **Langkah 9** menghitung koreksi Holm atas 16 uji Diebold-Mariano (dan pengelompokan alternatif 8 uji per periode) serta rata-rata prediksi lima seed. Hasilnya tidak menggantikan hasil resmi seed 42.
+- **Langkah 10** memperbarui sidik jari penelitian. Jalankan hanya setelah perubahan ditinjau; tanpa `--write`, skrip ini hanya memeriksa kecocokan.
 
-Analisis tambahan dapat direproduksi dengan `python enrich.py`, `python walk_forward.py --workers 4`, lalu `python export_enrichment.py`. Backtest nested menghasilkan 42 prediksi per deret pada Januari 2023–Juni 2026; setiap origin memakai 12 bulan validasi terdahulu untuk memilih lag, lalu melatih ulang sampai origin. Seluruh 336 fit berjalan offline. Worker lokal masing-masing memakai satu thread CPU; `--workers 1` mengurangi beban. Checkpoint `.tmp/walk_forward_checkpoint.json` memungkinkan proses dilanjutkan tanpa mengulang bulan yang sudah selesai. Artefak akhir menyimpan batas train/validasi tiap bulan, konfigurasi, prediksi, dan hash sumber.
+Langkah 2–9 tidak mengubah `artifacts/report.json`. Setiap artefak tambahan menyimpan SHA-256 data dan laporan resmi, dan tab Diagnostik menolak menampilkan artefak yang hash-nya tidak cocok. Kalimat perbandingan dengan pembanding pada dokumen hasil dihitung dari metrik, bukan ditulis tetap.
 
-`python significance.py` menghitung uji Diebold-Mariano (koreksi Harvey-Leybourne-Newbold) dari prediksi yang sudah tersimpan, tanpa pelatihan, dan menulis `artifacts/significance.json` serta [UJI_SIGNIFIKANSI.md](UJI_SIGNIFIKANSI.md). `python posthoc.py` menghitung analisis post hoc dari artefak tersebut, tanpa pelatihan: koreksi Holm atas 16 uji Diebold-Mariano (dan pengelompokan alternatif 8 uji per periode) serta rata-rata prediksi lima seed. Hasilnya ditulis ke `artifacts/posthoc.json` dan [ANALISIS_POST_HOC.md](ANALISIS_POST_HOC.md), dan tidak menggantikan hasil resmi seed 42. `python training_diagnostics.py` membuat grafik data 114 bulan, kurva loss model uji resmi (wajib mereproduksi 18 prediksi resmi), dan sensitivitas epoch pada validasi 2024 saja; hasilnya ada di `artifacts/training_diagnostics.json` dan [DIAGNOSTIK_PELATIHAN.md](DIAGNOSTIK_PELATIHAN.md). Keduanya tidak mengubah laporan resmi dan ditampilkan di tab Diagnostik dari artefak, dengan pemeriksaan hash yang sama seperti analisis tambahan lain. `python diagnose.py --docs-only` menulis ulang `DIAGNOSTIK_PENELITIAN.md` dari artefak tanpa pelatihan. Kalimat perbandingan dengan tolok ukur pada dokumen yang dihasilkan dihitung dari metrik, bukan ditulis tetap.
+## Pengujian
 
-Model resmi memakai **AR linear** (`ar_layers=[]`), 10 kandidat changepoint, 100 epoch, dan learning rate 0,01. Hanya `n_lags` yang dituning. MASE memakai penyebut dari data latih hingga Desember 2024; interpretasi komponen memakai model yang mereproduksi uji resmi. Grafik PNG dan tabel CSV siap digunakan di naskah tersedia di `artifacts/figures/`.
+```powershell
+python -m unittest discover -s tests -v
+python audit_provenance.py
+```
 
-- **Ringkasan:** sumber data penelitian dan status BPS Web API, grafik dua deret, prediksi Juli 2026, ukuran kesalahan uji, dan pengecekan ex-post Juli 2026 terhadap aktual serta dua pembanding.
-- **Data:** statistik deskriptif, grafik, tabel, dan unduhan CSV dari API BPS (urutan sesuai wireframe); pilih salah satu dari lima bandara utama, deret bongkar/muat, dan rentang tahun. Waktu pengambilan dan bulan terakhir tersedia ditampilkan. Sejak Oktober 2026, BPS membatasi satu permintaan maksimal tiga tahun dan memakai `:` untuk rentang, sehingga aplikasi mengambil 2017–2019, 2020–2022, 2023–2025, dan 2026 lalu menggabungkannya. Bulan yang baru terbit untuk sebagian bandara ditahan sampai kelima bandara lengkap. Jika API gagal, aplikasi menunggu lima menit sebelum mencoba lagi agar setiap klik tidak tertahan oleh percobaan ulang.
-- **Evaluasi model:** pembagian kronologis, kandidat lookback, MAE/RMSE/MAPE uji, dan grafik aktual versus prediksi.
-- **Diagnostik penelitian:** galat bertanda per bulan, tiga bulan dengan galat terbesar, metrik aturan bulan sebelumnya dan bulan sama tahun lalu pada 18 bulan uji yang sama, variasi hasil lima seed beserta rata-rata prediksi lima seed, MASE dan komponen, walk-forward 42 bulan, uji Diebold-Mariano dengan p terkoreksi Holm, serta kurva loss dan sensitivitas epoch. Analisis ini hanya untuk kategori penelitian Soekarno Hatta-Jakarta. Unduhan ZIP per deret juga memuat grafik data 114 bulan dan tabel uji signifikansi.
-- **Eksperimen:** pilih bandara, target bongkar atau muat, riwayat 60/84/semua bulan, lookback 3/6/12, epoch 25/50/100, dan musiman tahunan. Data diambil dari API tanpa unggah CSV. Satu klik melatih satu deret dan memprediksi satu bulan berikutnya. Hasil dan jejak parameter dapat diunduh sebagai JSON; hasil tersimpan hanya dalam sesi pengguna dan tidak mengganti laporan skripsi.
+Tes mencakup data, parser API, antarmuka (termasuk kasus black-box), hasil, diagnostik, batas waktu prediksi, jejak penelitian, pelatihan ulang, dan kecocokan dokumen hasil dengan artefaknya. `audit_provenance.py` memeriksa bahwa CSV, laporan, dan versi lingkungan masih cocok dengan manifest. `requirements-lock.txt` merekam versi lengkap paket pada lingkungan yang menghasilkan hasil di atas.
 
-Eksperimen satu kali pelatihan tidak memiliki metrik uji tersendiri. MAE, RMSE, dan MAPE pada tab Evaluasi model hanya berlaku bagi dua deret penelitian Soekarno Hatta-Jakarta. Aplikasi memakai cache API enam jam, satu pekerjaan pelatihan untuk semua pengunjung, dan satu thread CPU. Pelatihan NeuralProphet tetap dapat terkena batas CPU Streamlit Community Cloud; catat durasi dan periksa Cloud logs jika terjadi pembatasan.
+GitHub Actions ([`.github/workflows/tests.yml`](.github/workflows/tests.yml)) menjalankan tes yang sama pada Linux dan Python 3.12 setiap push ke `main` dan setiap pull request. Di CI, hanya perbandingan versi Python/paket pada manifest yang dilewati karena lingkungannya bukan lingkungan penelitian. Hash CSV dan laporan tetap diperiksa byte per byte.
 
 ## Menayangkan secara online
 
-Deployment berada di [prediksi-kargo-domestik.streamlit.app](https://prediksi-kargo-domestik.streamlit.app/), dari [repositori GitHub proyek](https://github.com/davsantoso/neuralprophet), branch `main`, entrypoint `app.py`, dan Python 3.12. `.venv/`, `.python/`, dan checkpoint sementara diabaikan oleh `.gitignore`. Catatan pemeriksaan ada di [PENGUJIAN_DEPLOYMENT.md](PENGUJIAN_DEPLOYMENT.md).
+Deployment berada di [prediksi-kargo-domestik.streamlit.app](https://prediksi-kargo-domestik.streamlit.app/), dari [repositori GitHub proyek](https://github.com/davsantoso/neuralprophet), branch `main`, entrypoint `app.py`, dan Python 3.12. `.venv/`, `.python/`, dan checkpoint sementara diabaikan oleh `.gitignore`.
 
-Aplikasi online tidak bergantung pada laptop lokal setelah deploy. Community Cloud menidurkan aplikasi yang tidak dikunjungi selama 12 jam; pengunjung dapat membangunkannya. Pelatihan ulang memerlukan sumber daya lebih besar daripada membaca hasil tersimpan, sehingga pengujian fitur tersebut di platform hosting tetap diperlukan.
-
+Aplikasi memakai cache API enam jam, satu pekerjaan pelatihan untuk semua pengunjung, dan satu thread CPU. Pelatihan NeuralProphet tetap dapat terkena batas CPU Streamlit Community Cloud; catat durasi dan periksa Cloud logs jika terjadi pembatasan. Community Cloud menidurkan aplikasi yang tidak dikunjungi selama 12 jam; pengunjung dapat membangunkannya. Cara menerbitkan perubahan dan status pemeriksaan daring ada di [PENGUJIAN_DEPLOYMENT.md](PENGUJIAN_DEPLOYMENT.md).
